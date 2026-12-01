@@ -87,12 +87,23 @@ it('enforces pivot uniqueness at the database level', function () {
 
     $post->attachTerm($term);
 
-    DB::table('termables')->insert([
-        'term_id' => $term->getKey(),
-        'termable_type' => $post->getMorphClass(),
-        'termable_id' => $post->getKey(),
-    ]);
-})->throws(QueryException::class);
+    $exception = null;
+
+    try {
+        DB::transaction(function () use ($post, $term): void {
+            DB::table('termables')->insert([
+                'term_id' => $term->getKey(),
+                'termable_type' => $post->getMorphClass(),
+                'termable_id' => $post->getKey(),
+            ]);
+        });
+    } catch (QueryException $caught) {
+        $exception = $caught;
+    }
+
+    expect($exception)->toBeInstanceOf(QueryException::class)
+        ->and(DB::table('termables')->count())->toBe(1);
+});
 
 it('rejects an unsaved model in single mode', function () {
     $term = singleTerm('First', 'first');
