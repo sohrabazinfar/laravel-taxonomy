@@ -42,6 +42,10 @@ abstract class TestCase extends Orchestra
 
         $driver = in_array($connection, ['mysql', 'mariadb', 'pgsql'], true) ? $connection : 'mysql';
 
+        $encoding = $driver === 'pgsql'
+            ? ['charset' => 'utf8']
+            : ['charset' => 'utf8mb4', 'collation' => 'utf8mb4_unicode_ci'];
+
         $app['config']->set('database.default', 'test');
         $app['config']->set('database.connections.test', [
             'driver' => $driver,
@@ -53,8 +57,7 @@ abstract class TestCase extends Orchestra
             'database' => getenv('DB_DATABASE') ?: 'taxonomy',
             'username' => getenv('DB_USERNAME') ?: 'root',
             'password' => getenv('DB_PASSWORD') ?: '',
-            'charset' => 'utf8mb4',
-            'collation' => 'utf8mb4_unicode_ci',
+            ...$encoding,
             'prefix' => '',
             'foreign_key_constraints' => true,
         ]);

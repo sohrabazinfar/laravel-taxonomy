@@ -120,6 +120,7 @@ Use a portable JSON-compatible representation. Query behavior must be tested on 
 - `null` filters use `whereNull` on the JSON path, which matches both an explicit JSON `null` and a missing key.
 - Booleans and arrays are rejected as filter values because their JSON comparison differs across engines; this avoids silently wrong results.
 - Portability note: only SQLite has been executed locally. The MySQL, MariaDB, and PostgreSQL branches are covered by the CI matrix but remain **unverified** until that workflow runs successfully on those engines.
+- JSON object member order is not guaranteed. MySQL stores `json` columns as native `JSON` and normalizes object key order on write, while SQLite, MariaDB, and PostgreSQL `json` preserve insertion order. Package metadata logic is key-based and never depends on member order, so metadata assertions compare objects structurally (recursively sorted keys with strict `===` on every value and type) and keep list order strict. Order-insensitive loose equality is not used because it would also accept type changes such as `true` versus `'true'`.
 
 ## Migrations
 Migrations must be reversible where feasible and compatible with all supported engines. Do not use unsupported column/index features without a fallback.
@@ -130,6 +131,8 @@ The Pest suite selects its database from environment variables:
 
 - `DB_CONNECTION` — `sqlite` (default), `mysql`, `mariadb`, or `pgsql`.
 - `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` — used for server engines.
+
+Test connection encoding is selected by driver: `mysql` and `mariadb` use `charset` `utf8mb4` with `collation` `utf8mb4_unicode_ci`, while `pgsql` uses `charset` `utf8` and no MySQL collation. Laravel forwards the `charset` value into the PostgreSQL DSN as `client_encoding`, so the MySQL charset must never be reused for PostgreSQL; doing so fails every connection with `invalid value for parameter "client_encoding": "utf8mb4"`. SQLite keeps its separate in-memory configuration unchanged.
 
 With no variables set, the suite keeps the in-memory SQLite defaults used by every earlier phase. `Feature/Events`, `Feature/Bulk`, and `Feature/Cache` use `EventTestCase`, which intentionally runs without a wrapping test transaction so after-commit events and real rollbacks are observable on server engines as well.
 
@@ -142,9 +145,20 @@ Verification status:
 
 | Engine | How exercised | Status |
 |---|---|---|
-| SQLite | Locally via the default in-memory configuration | Verified locally |
-| MySQL 8.4 | CI `database` matrix | Unverified (workflow not executed here) |
-| MariaDB 11.4 | CI `database` matrix | Unverified (workflow not executed here) |
-| PostgreSQL 16 | CI `database` matrix | Unverified (workflow not executed here) |
+| SQLite | Locally via the default in-memory configuration, and the CI `sqlite` quality job | Verified locally and by CI run `46704715503` |
+| MySQL 8.4 | CI `database` matrix | CI run `46704715503` failed (2 metadata assertions); corrected, re-verification pending |
+| MariaDB 11.4 | CI `database` matrix | Passed CI run `46704715503` |
+| PostgreSQL 16 | CI `database` matrix | CI run `46704715503` failed (connection encoding); corrected, re-verification pending |
 
-`tests/Feature/DatabasePortabilityTest.php` adds engine-agnostic coverage: whole-number float metadata filtering and a driver-gated assertion that `lockForUpdate()` SQL is emitted for single-mode assignment on server drivers and omitted on SQLite. Real cross-process single-assignment contention is not automated in this phase and remains unverified.
+### CI failure investigation and corrections (2026-12-01)
+
+Run `46704715503` on commit `ecf5154` produced:
+
+- `SQLite (quality gates)` — passed.
+- `MariaDB 11.4` — passed.
+- `PostgreSQL 16` — failed: all 364 tests aborted before assertions with `SQLSTATE[08006] ... invalid value for parameter "client_encoding": "utf8mb4"`. The test harness passed the MySQL charset to the PostgreSQL DSN. Corrected in `tests/TestCase.php` by selecting encoding per driver.
+- `MySQL 8.4` — failed: 2 of 364 tests failed in `MetadataOperationsTest` because MySQL native `JSON` normalized object key order. Corrected by comparing metadata objects with recursively sorted keys and strict value checks; list order stays strict.
+
+Both corrections are confined to the test harness and test assertions. No `src/`, migration, configuration, or dependency change was required, and the engine results above stay unverified for MySQL and PostgreSQL until a new CI run passes.
+
+`tests/Feature/DatabasePortabilityTest.php` adds engine-agnostic coverage: whole-number float metadata filtering, a structured metadata round-trip (multiple keys, nested objects, nested arrays, strict per-value/type checks, and order-independent object comparison) that runs unchanged on all four engines, and a driver-gated assertion that `lockForUpdate()` SQL is emitted for single-mode assignment on server drivers and omitted on SQLite. Real cross-process single-assignment contention is not automated in this phase and remains unverified.

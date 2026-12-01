@@ -4,7 +4,7 @@ This file is the factual progress tracker. Update it only after actual repositor
 
 ## Overall
 - Current phase: Phase 11 — Database Compatibility and Quality
-- Overall status: Phase 11 IN PROGRESS — implementation and SQLite verification complete; MySQL/MariaDB/PostgreSQL verification pending CI execution
+- Overall status: Phase 11 IN PROGRESS — CI failure corrections implemented and pushed; re-verification pending. SQLite verified locally. MariaDB 11.4 verified by CI. MySQL 8.4 and PostgreSQL 16 not yet verified.
 - Last verified update: 2026-12-01
 
 ## Phase status
@@ -20,7 +20,7 @@ This file is the factual progress tracker. Update it only after actual repositor
 | 08 Events and Transactions | COMPLETE | 288 Pest tests passed; Pint passed; PHPStan level 6 passed; Composer valid |
 | 09 Bulk Operations | COMPLETE | 331 Pest tests passed; Pint passed; PHPStan level 6 passed; Composer valid |
 | 10 Caching | COMPLETE | 362 Pest tests passed; Pint passed; PHPStan level 6 passed; Composer valid |
-| 11 Database Compatibility and Quality | IN PROGRESS | SQLite: 364 Pest tests passed, Pint passed, PHPStan level 6 passed, Composer valid. MySQL 8.4, MariaDB 11.4, PostgreSQL 16: UNVERIFIED (no Git remote; CI not executed) |
+| 11 Database Compatibility and Quality | IN PROGRESS | SQLite: 365 Pest tests passed, Pint passed, PHPStan level 6 passed, Composer valid. CI run `46704715503`: SQLite and MariaDB 11.4 passed; MySQL 8.4 and PostgreSQL 16 failed, corrections implemented, re-run pending |
 | 12 Documentation and Release | NOT STARTED | Not run |
 | 13 Optional Media Integration | NOT STARTED | Not run |
 
@@ -632,3 +632,35 @@ Known limitations:
 - Only the SQLite/array-cache combination was exercised locally; server cache stores remain unverified.
 - PHPStan and Pint are run once (SQLite job) and are engine-independent.
 - Repository is not under Git, so no commit reference exists.
+
+### 2026-12-01 — Phase 11 CI failure corrections (D-094)
+
+Status: `IN PROGRESS` — corrections implemented, committed, and pushed; server-engine re-verification pending.
+
+Context: CI run `46704715503` on commit `ecf5154` (`SQLite (quality gates)` passed, `MariaDB 11.4` passed, `PostgreSQL 16` failed, `MySQL 8.4` failed).
+
+Files modified:
+- `tests/TestCase.php` (driver-conditional connection encoding).
+- `tests/Feature/MetadataOperationsTest.php` (order-independent metadata object assertions with strict per-value checks).
+- `tests/Feature/DatabasePortabilityTest.php` (portable structured metadata round-trip test).
+- `docs/DATABASE.md`, `docs/DECISIONS.md` (D-094), `docs/DEVELOPMENT_STATUS.md`.
+
+Commands executed and actual results (SQLite only):
+- `php84 vendor/bin/pest` → 365 passed (974 assertions).
+- `php84 vendor/bin/pint --test` → passed.
+- `php84 vendor/bin/phpstan analyse --no-progress --memory-limit=1G` → `[OK] No errors` at level 6.
+- `composer84 validate --strict --no-check-publish` → `./composer.json is valid`.
+
+Root causes and corrections:
+- PostgreSQL: `tests/TestCase.php` passed the MySQL `utf8mb4` charset to every server driver, and Laravel forwards `charset` into the PostgreSQL DSN as `client_encoding`, so all 364 tests failed to connect. The connection array now uses `utf8` for `pgsql` and keeps `utf8mb4` + `utf8mb4_unicode_ci` for `mysql`/`mariadb`. SQLite behavior is unchanged.
+- MySQL: native `JSON` normalizes object member order, so two multi-key metadata assertions that used order-sensitive `toBe` failed. Assertions now compare recursively key-sorted structures with strict `===` on values and types, plus explicit `data_get()`/`getMeta()` checks per value; list order remains strict. Loose `toEqual`/`==` was rejected because it also accepts type changes (`true` vs `'true'`). No production code changed.
+
+Verification status:
+- SQLite — verified locally by the commands above.
+- MariaDB 11.4 — verified by CI run `46704715503`.
+- MySQL 8.4, PostgreSQL 16 — corrected but not yet verified; no compatibility claim is made until the new CI run passes both.
+- Real cross-process single-assignment contention remains unverified.
+
+Known limitations:
+- Server-engine results depend on the re-run of `.github/workflows/ci.yml`.
+- Additional engine-specific failures may surface once PostgreSQL can connect; they will be reported without speculative fixes.

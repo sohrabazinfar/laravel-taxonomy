@@ -6,6 +6,29 @@ use SohrabAzinfar\Taxonomy\Exceptions\InvalidMetadataException;
 use SohrabAzinfar\Taxonomy\Facades\Taxonomy;
 use SohrabAzinfar\Taxonomy\Models\Term;
 
+/**
+ * Sort associative keys recursively so comparisons ignore JSON object member
+ * order while list order and every value/type remain strictly compared.
+ */
+function normalizeMetadataJsonKeys(mixed $value): mixed
+{
+    if (! is_array($value)) {
+        return $value;
+    }
+
+    $normalized = [];
+
+    foreach ($value as $key => $item) {
+        $normalized[$key] = normalizeMetadataJsonKeys($item);
+    }
+
+    if (! array_is_list($normalized)) {
+        ksort($normalized);
+    }
+
+    return $normalized;
+}
+
 it('sets, reads, and lists metadata', function () {
     $term = termService()->create(termPayload());
 
@@ -27,12 +50,16 @@ it('stores structured json compatible values including nested arrays and null', 
 
     $stored = Term::query()->find($term->getKey())?->meta;
 
-    expect($stored)->toBe([
+    expect(normalizeMetadataJsonKeys($stored))->toBe(normalizeMetadataJsonKeys([
         'layout' => [
             'columns' => [1, 2, 3],
             'options' => ['wide' => true, 'ratio' => 1.5, 'note' => null],
         ],
-    ]);
+    ]))
+        ->and(data_get(Taxonomy::meta($term), 'layout.columns'))->toBe([1, 2, 3])
+        ->and(data_get(Taxonomy::meta($term), 'layout.options.wide'))->toBeTrue()
+        ->and(data_get(Taxonomy::meta($term), 'layout.options.ratio'))->toBe(1.5)
+        ->and(data_get(Taxonomy::meta($term), 'layout.options.note'))->toBeNull();
 });
 
 it('overwrites and removes individual keys', function () {
@@ -42,7 +69,10 @@ it('overwrites and removes individual keys', function () {
     Taxonomy::setMeta($term, 'size', 'large');
     Taxonomy::setMeta($term, 'color', 'red');
 
-    expect(Taxonomy::meta($term))->toBe(['color' => 'red', 'size' => 'large']);
+    expect(normalizeMetadataJsonKeys(Taxonomy::meta($term)))
+        ->toBe(normalizeMetadataJsonKeys(['color' => 'red', 'size' => 'large']))
+        ->and(Taxonomy::getMeta($term, 'color'))->toBe('red')
+        ->and(Taxonomy::getMeta($term, 'size'))->toBe('large');
 
     Taxonomy::removeMeta($term, 'color');
 
