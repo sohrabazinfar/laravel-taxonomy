@@ -4,7 +4,7 @@ This file is the factual progress tracker. Update it only after actual repositor
 
 ## Overall
 - Current phase: Phase 12 — Documentation and Release
-- Overall status: Phase 12 IN PROGRESS — documentation and release-readiness files written; local quality gates pass; four-engine CI verification pending.
+- Overall status: Phase 12 COMPLETE — documentation and release-readiness files delivered; local quality gates pass; CI run `46722041048` passed SQLite, MySQL 8.4, MariaDB 11.4, and PostgreSQL 16.
 - Last verified update: 2026-12-01
 
 ## Phase status
@@ -21,7 +21,7 @@ This file is the factual progress tracker. Update it only after actual repositor
 | 09 Bulk Operations | COMPLETE | 331 Pest tests passed; Pint passed; PHPStan level 6 passed; Composer valid |
 | 10 Caching | COMPLETE | 362 Pest tests passed; Pint passed; PHPStan level 6 passed; Composer valid |
 | 11 Database Compatibility and Quality | COMPLETE | Local: 365 Pest tests passed, Pint passed, PHPStan level 6 passed, Composer valid. CI run `46719551322`: SQLite, MySQL 8.4, MariaDB 11.4, and PostgreSQL 16 all passed |
-| 12 Documentation and Release | IN PROGRESS | Local: 365 Pest tests passed, Pint passed, PHPStan level 6 passed, Composer valid. CI re-verification pending |
+| 12 Documentation and Release | COMPLETE | Local: 365 Pest tests passed, Pint passed, PHPStan level 6 passed, Composer valid. CI run `46722041048`: all four engines passed |
 | 13 Optional Media Integration | NOT STARTED | Not run |
 
 ## Update policy
@@ -689,7 +689,7 @@ Known limitations:
 
 ### 2026-12-01 — Phase 12 Documentation and Release
 
-Status: `IN PROGRESS` — documentation written and locally verified; four-engine CI verification pending.
+Status: `COMPLETE` — documentation delivered and verified locally and by CI run `46722041048`.
 
 Files created:
 - `LICENSE`
@@ -720,5 +720,5 @@ Behavior:
 
 Verification status:
 - SQLite — verified locally by the commands above.
-- MySQL 8.4, MariaDB 11.4, PostgreSQL 16 — pending the CI run for this commit.
-- No compatibility claim is made beyond the Phase 11 CI evidence until the Phase 12 run passes.
+- MySQL 8.4, MariaDB 11.4, PostgreSQL 16 — verified by CI run `46722041048`.
+- Phase 12 added documentation and metadata only; no behavior changed.
