@@ -8,6 +8,11 @@
         "categories"
     ],
     "license": "MIT",
+    "homepage": "https://github.com/sohrabazinfar/laravel-taxonomy",
+    "support": {
+        "issues": "https://github.com/sohrabazinfar/laravel-taxonomy/issues",
+        "source": "https://github.com/sohrabazinfar/laravel-taxonomy"
+    },
     "require": {
         "php": "^8.4",
         "illuminate/contracts": "^13.0",

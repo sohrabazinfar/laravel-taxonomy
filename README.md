@@ -1,25 +1,140 @@
 # Laravel Taxonomy
 
-A standalone Laravel package for managing configuration-defined Taxonomy Types and database-backed Terms.
+A standalone Laravel package for configuration-defined Taxonomy Types and database-backed Terms, with hierarchies, languages, polymorphic assignments, metadata, lifecycle statuses, events, bulk operations, and optional caching.
 
-> Development is governed by `AI_GUIDE.md`. Read it before making changes.
-
-## Package
 - Composer: `sohrabazinfar/laravel-taxonomy`
 - Namespace: `SohrabAzinfar\Taxonomy`
 - PHP: 8.4+
 - Laravel: 13+
+- License: MIT
 
-## Project documents
-- `AI_GUIDE.md`: mandatory agent workflow and change control.
-- `docs/SPECIFICATION.md`: approved product requirements.
-- `docs/ARCHITECTURE.md`: architectural constraints.
-- `docs/DATABASE.md`: database requirements.
-- `docs/PUBLIC_API.md`: public API expectations.
-- `docs/DECISIONS.md`: approved decision log.
-- `docs/DEVELOPMENT_STATUS.md`: factual progress.
-- `plans/ROADMAP.md`: phase sequence.
-- `plans/phases/`: phase-specific scope and acceptance criteria.
+The package works in any Laravel application and makes no CMS-specific assumptions.
 
-## Current status
-See `docs/DEVELOPMENT_STATUS.md`. Do not infer implementation status from this README.
+## Features
+
+- Taxonomy Types declared in `config/taxonomy.php`; never stored in the database.
+- Terms scoped to one taxonomy and one language, with independent collections and hierarchies per language.
+- Optional adjacency-list hierarchy with roots, children, ancestors, descendants, breadcrumbs, depth, moves, and sibling reordering.
+- Polymorphic many-to-many assignments through a contract and trait, with per-taxonomy `single`/`multiple` rules and optional model allowlists.
+- Eloquent-compatible query API with taxonomy, language, status, name, slug, parent, tree, ordering, pagination, and metadata filters.
+- JSON-compatible metadata with set, get, remove, and filtering.
+- Draft/published/archived statuses with publication and archive timestamps, plus soft deletes.
+- Vetoable pre-operation events and after-commit post-operation events.
+- Bulk create, update, delete, restore, publish, archive, attach, detach, and reorder, with optional atomic execution.
+- Optional caching for hierarchy reads with per-taxonomy and global clearing.
+- Verified against SQLite, MySQL 8.4, MariaDB 11.4, and PostgreSQL 16.
+
+## Requirements
+
+- PHP 8.4 or newer.
+- Laravel 13 or newer.
+- MySQL, MariaDB, PostgreSQL, or SQLite.
+- A Laravel cache store if caching is enabled.
+
+## Installation
+
+The package is not published on Packagist and has no tagged release. Install it from the Git repository:
+
+```json
+{
+    "repositories": [
+        {
+            "type": "vcs",
+            "url": "https://github.com/sohrabazinfar/laravel-taxonomy.git"
+        }
+    ]
+}
+```
+
+```bash
+composer require sohrabazinfar/laravel-taxonomy:dev-main
+php artisan vendor:publish --tag=taxonomy-config
+php artisan migrate
+```
+
+See [docs/INSTALLATION.md](docs/INSTALLATION.md) for requirements, configuration publishing, migrations, and cache setup.
+
+## Quick start
+
+Configure a taxonomy:
+
+```php
+// config/taxonomy.php
+return [
+    'default_language' => 'en',
+    'languages' => ['en'],
+    'taxonomies' => [
+        'category' => [
+            'hierarchical' => true,
+            'assignment' => 'multiple',
+            'models' => [],
+            'languages' => ['*'],
+            'slug' => ['generate' => true],
+            'unique' => ['name' => false, 'slug' => true],
+            'deletion' => ['children' => 'restrict'],
+        ],
+    ],
+    'cache' => ['enabled' => false, 'ttl' => 3600],
+];
+```
+
+Create and query Terms:
+
+```php
+use SohrabAzinfar\Taxonomy\Facades\Taxonomy;
+use SohrabAzinfar\Taxonomy\Services\TermService;
+
+$terms = app(TermService::class);
+
+$news = $terms->create([
+    'taxonomy' => 'category',
+    'name' => 'News',
+    'status' => 'published',
+]);
+
+$roots = Taxonomy::terms('category')
+    ->whereLanguage('en')
+    ->published()
+    ->roots()
+    ->get();
+```
+
+## Documentation
+
+- [Installation](docs/INSTALLATION.md) — requirements, VCS install, configuration, migrations, cache.
+- [Usage](docs/USAGE.md) — complete public API: configuration, Terms, languages, hierarchy, assignments, queries, metadata, lifecycle, deletion, events, bulk, cache, exceptions, limitations.
+- [Examples](docs/EXAMPLES.md) — practical Post and Product examples (illustrative).
+- [Release readiness](docs/RELEASE.md) — release checklist and process.
+- [Public API contract](docs/PUBLIC_API.md) — API expectations and implemented surface.
+- [Database design](docs/DATABASE.md) — schema, indexes, portability, and CI verification.
+- [Architecture](docs/ARCHITECTURE.md) — structural constraints.
+- [Product specification](docs/SPECIFICATION.md) — approved requirements.
+- [Decisions](docs/DECISIONS.md) — decision log.
+- [Development status](docs/DEVELOPMENT_STATUS.md) — factual progress and verification.
+
+## Development
+
+- [`AI_GUIDE.md`](AI_GUIDE.md) — mandatory development workflow and change control.
+- [`plans/ROADMAP.md`](plans/ROADMAP.md) — phase sequence and completion rules.
+
+## Testing and quality
+
+```bash
+composer test          # Pest
+composer format        # Laravel Pint
+composer analyse       # PHPStan level 6
+```
+
+CI runs the Pest suite on SQLite, MySQL 8.4, MariaDB 11.4, and PostgreSQL 16, and runs Pint, PHPStan, and Composer validation in the SQLite quality job.
+
+## Limitations
+
+- No tagged release and no Packagist publication yet.
+- Media, SEO, permissions, audit logging, import/export, routes, and UI are out of scope.
+- Real cross-process contention for single-mode assignment is not automated.
+- Direct Eloquent writes bypass package rules, events, and cache invalidation.
+- See [docs/USAGE.md](docs/USAGE.md#limitations) for the full list.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

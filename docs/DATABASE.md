@@ -119,7 +119,7 @@ Use a portable JSON-compatible representation. Query behavior must be tested on 
 - Float comparisons need one isolated engine branch. SQLite stores `json_extract` results as `REAL`, and PDO binds floats as strings, so `REAL = TEXT` never matches. On SQLite the builder compares `CAST(json_extract(...) AS REAL) = CAST(? AS REAL)` with the value bound as a parameter; every other engine uses the normal bound comparison. No user value is interpolated into SQL.
 - `null` filters use `whereNull` on the JSON path, which matches both an explicit JSON `null` and a missing key.
 - Booleans and arrays are rejected as filter values because their JSON comparison differs across engines; this avoids silently wrong results.
-- Portability note: only SQLite has been executed locally. The MySQL, MariaDB, and PostgreSQL branches are covered by the CI matrix but remain **unverified** until that workflow runs successfully on those engines.
+- Portability note: the SQLite, MySQL, MariaDB, and PostgreSQL branches are all exercised by the CI matrix. CI run `46720025075` passed on all four engines; see [Cross-engine testing and CI](#cross-engine-testing-and-ci-phase-11).
 - JSON object member order is not guaranteed. MySQL stores `json` columns as native `JSON` and normalizes object key order on write, while SQLite, MariaDB, and PostgreSQL `json` preserve insertion order. Package metadata logic is key-based and never depends on member order, so metadata assertions compare objects structurally (recursively sorted keys with strict `===` on every value and type) and keep list order strict. Order-insensitive loose equality is not used because it would also accept type changes such as `true` versus `'true'`.
 
 ## Migrations

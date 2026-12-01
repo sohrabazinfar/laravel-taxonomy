@@ -3,8 +3,8 @@
 This file is the factual progress tracker. Update it only after actual repository inspection or completed work.
 
 ## Overall
-- Current phase: Phase 11 — Database Compatibility and Quality
-- Overall status: Phase 11 COMPLETE — all four CI jobs passed on run `46719551322` (commit `905e0bf`): SQLite quality gates, MySQL 8.4, MariaDB 11.4, PostgreSQL 16.
+- Current phase: Phase 12 — Documentation and Release
+- Overall status: Phase 12 IN PROGRESS — documentation and release-readiness files written; local quality gates pass; four-engine CI verification pending.
 - Last verified update: 2026-12-01
 
 ## Phase status
@@ -21,7 +21,7 @@ This file is the factual progress tracker. Update it only after actual repositor
 | 09 Bulk Operations | COMPLETE | 331 Pest tests passed; Pint passed; PHPStan level 6 passed; Composer valid |
 | 10 Caching | COMPLETE | 362 Pest tests passed; Pint passed; PHPStan level 6 passed; Composer valid |
 | 11 Database Compatibility and Quality | COMPLETE | Local: 365 Pest tests passed, Pint passed, PHPStan level 6 passed, Composer valid. CI run `46719551322`: SQLite, MySQL 8.4, MariaDB 11.4, and PostgreSQL 16 all passed |
-| 12 Documentation and Release | NOT STARTED | Not run |
+| 12 Documentation and Release | IN PROGRESS | Local: 365 Pest tests passed, Pint passed, PHPStan level 6 passed, Composer valid. CI re-verification pending |
 | 13 Optional Media Integration | NOT STARTED | Not run |
 
 ## Update policy
@@ -686,3 +686,39 @@ CI verification: run `46719551322` on commit `905e0bf` — `SQLite (quality gate
 
 Known limitations:
 - Real cross-process single-assignment contention is still not automated and remains unverified.
+
+### 2026-12-01 — Phase 12 Documentation and Release
+
+Status: `IN PROGRESS` — documentation written and locally verified; four-engine CI verification pending.
+
+Files created:
+- `LICENSE`
+- `docs/INSTALLATION.md`
+- `docs/USAGE.md`
+- `docs/EXAMPLES.md`
+- `docs/RELEASE.md`
+
+Files modified:
+- `README.md` (rewritten as package introduction and documentation entry point)
+- `docs/DATABASE.md` (removed the stale "unverified" portability note; the Phase 11 CI table remains authoritative)
+- `docs/PUBLIC_API.md` (added the service-level operations clarification)
+- `composer.json` (`homepage` and `support` added; no dependency or constraint change)
+- `docs/DEVELOPMENT_STATUS.md`
+
+Commands executed and actual results (SQLite only):
+- `php84 vendor/bin/pest` → 365 passed (975 assertions).
+- `php84 vendor/bin/pint --test` → passed.
+- `php84 vendor/bin/phpstan analyse --no-progress --memory-limit=1G` → `[OK] No errors` at level 6.
+- `composer84 validate --strict --no-check-publish` → `./composer.json is valid`.
+
+Behavior:
+- Installation documents the Git VCS repository method because the package is not on Packagist and has no tag.
+- Usage documentation derives signatures from `src/` and distinguishes facade methods from service-level APIs (`TermService`, `TermHierarchyService`, `TermDeletionService`, `AssignmentService`).
+- Examples are labeled illustrative and do not add dependencies or CMS assumptions.
+- Release documentation is a checklist only: no Git tag was created and nothing was published to Packagist.
+- Known limitations are disclosed in `docs/USAGE.md` and `docs/RELEASE.md`.
+
+Verification status:
+- SQLite — verified locally by the commands above.
+- MySQL 8.4, MariaDB 11.4, PostgreSQL 16 — pending the CI run for this commit.
+- No compatibility claim is made beyond the Phase 11 CI evidence until the Phase 12 run passes.

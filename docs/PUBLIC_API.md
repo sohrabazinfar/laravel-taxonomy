@@ -53,6 +53,17 @@ Behavior notes:
 - `roots()` without taxonomy context raises `InvalidQueryException`; a flat taxonomy raises `HierarchyNotSupportedException`.
 - `whereMeta()` uses flat top-level keys only. Keys containing `.`, `->`, `[`, or `]` are rejected so they cannot be read as nested JSON paths. Booleans and arrays are rejected with `InvalidQueryException` because their JSON comparison is engine-dependent. `null` matches both an explicit JSON null and a missing key.
 
+### Service-level operations (Phase 12 clarification)
+
+The facade covers queries, metadata, lifecycle transitions, deletion, bulk operations, and cache clearing. Term creation, updates, single-Term lookup, hierarchy traversal/moves, and assignment operations are service-level APIs resolved from the container:
+
+- `SohrabAzinfar\Taxonomy\Services\TermService`: `create(array $attributes): Term`, `find(int|string $id): ?Term`, `findOrFail(int|string $id): Term`, `update(Term $term, array $attributes): Term`.
+- `SohrabAzinfar\Taxonomy\Services\TermHierarchyService`: `definition`, `assertHierarchical`, `parentOf`, `childrenOf`, `roots`, `ancestors`, `descendants`, `breadcrumbs`, `depth`, `nextPosition`, `assertParentForCreate`, `move`, `reorder`, `subtreeDepthMap`.
+- `SohrabAzinfar\Taxonomy\Services\TermDeletionService`: `delete`, `restore`, `forceDelete`.
+- `SohrabAzinfar\Taxonomy\Services\AssignmentService`: `terms`, `termsOf`, `attach`, `detach`, `sync`, `syncOf`, `has`.
+
+The facade has no `create`, `update`, `find`, `findOrFail`, or `move` methods. Usage examples for these operations are in `docs/USAGE.md`.
+
 ## Metadata and lifecycle (Phase 07)
 
 The facade delegates to `SohrabAzinfar\Taxonomy\Services\TaxonomyManager`, a thin delegator with no domain logic.
