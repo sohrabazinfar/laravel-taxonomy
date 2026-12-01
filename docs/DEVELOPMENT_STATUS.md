@@ -4,7 +4,7 @@ This file is the factual progress tracker. Update it only after actual repositor
 
 ## Overall
 - Current phase: Phase 11 — Database Compatibility and Quality
-- Overall status: Phase 11 IN PROGRESS — CI failure corrections implemented and pushed; re-verification pending. SQLite verified locally. MariaDB 11.4 verified by CI. MySQL 8.4 and PostgreSQL 16 not yet verified.
+- Overall status: Phase 11 COMPLETE — all four CI jobs passed on run `46719551322` (commit `905e0bf`): SQLite quality gates, MySQL 8.4, MariaDB 11.4, PostgreSQL 16.
 - Last verified update: 2026-12-01
 
 ## Phase status
@@ -20,7 +20,7 @@ This file is the factual progress tracker. Update it only after actual repositor
 | 08 Events and Transactions | COMPLETE | 288 Pest tests passed; Pint passed; PHPStan level 6 passed; Composer valid |
 | 09 Bulk Operations | COMPLETE | 331 Pest tests passed; Pint passed; PHPStan level 6 passed; Composer valid |
 | 10 Caching | COMPLETE | 362 Pest tests passed; Pint passed; PHPStan level 6 passed; Composer valid |
-| 11 Database Compatibility and Quality | IN PROGRESS | SQLite: 365 Pest tests passed, Pint passed, PHPStan level 6 passed, Composer valid. CI run `46704715503`: SQLite and MariaDB 11.4 passed; MySQL 8.4 and PostgreSQL 16 failed, corrections implemented, re-run pending |
+| 11 Database Compatibility and Quality | COMPLETE | Local: 365 Pest tests passed, Pint passed, PHPStan level 6 passed, Composer valid. CI run `46719551322`: SQLite, MySQL 8.4, MariaDB 11.4, and PostgreSQL 16 all passed |
 | 12 Documentation and Release | NOT STARTED | Not run |
 | 13 Optional Media Integration | NOT STARTED | Not run |
 
@@ -635,7 +635,7 @@ Known limitations:
 
 ### 2026-12-01 — Phase 11 CI failure corrections (D-094)
 
-Status: `IN PROGRESS` — corrections implemented, committed, and pushed; server-engine re-verification pending.
+Status: `COMPLETE` — corrections implemented and verified by CI run `46719551322`.
 
 Context: CI run `46704715503` on commit `ecf5154` (`SQLite (quality gates)` passed, `MariaDB 11.4` passed, `PostgreSQL 16` failed, `MySQL 8.4` failed).
 
@@ -664,3 +664,25 @@ Verification status:
 Known limitations:
 - Server-engine results depend on the re-run of `.github/workflows/ci.yml`.
 - Additional engine-specific failures may surface once PostgreSQL can connect; they will be reported without speculative fixes.
+
+### 2026-12-01 — Phase 11 PostgreSQL savepoint test correction
+
+Status: `COMPLETE`
+
+Files modified:
+- `tests/Feature/AssignmentRulesTest.php`
+
+Root cause: `it enforces pivot uniqueness at the database level` deliberately triggers a duplicate pivot insert. PostgreSQL marks the surrounding transaction aborted after that constraint violation, so the outer `RefreshDatabase` transaction failed during teardown with `SQLSTATE[25P02] current transaction is aborted`, even though the `QueryException` itself was thrown correctly. SQLite, MySQL, and MariaDB do not abort the enclosing transaction.
+
+Correction: the deliberate duplicate INSERT now runs inside a nested `DB::transaction()` closure, which Laravel implements as a savepoint. The `QueryException` is captured and asserted with `toBeInstanceOf`, the savepoint rolls back, and a follow-up count assertion proves the outer transaction is still usable and the duplicate row was not persisted. The database-level unique constraint is still exercised; nothing is suppressed, disabled, or weakened.
+
+Commands executed and actual results:
+- `php84 vendor/bin/pest` → 365 passed (975 assertions).
+- `php84 vendor/bin/pint --test` → passed.
+- `php84 vendor/bin/phpstan analyse --no-progress --memory-limit=1G` → `[OK] No errors` at level 6.
+- `composer84 validate --strict --no-check-publish` → `./composer.json is valid`.
+
+CI verification: run `46719551322` on commit `905e0bf` — `SQLite (quality gates)`, `MySQL 8.4`, `MariaDB 11.4`, and `PostgreSQL 16` all succeeded.
+
+Known limitations:
+- Real cross-process single-assignment contention is still not automated and remains unverified.

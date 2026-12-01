@@ -145,10 +145,10 @@ Verification status:
 
 | Engine | How exercised | Status |
 |---|---|---|
-| SQLite | Locally via the default in-memory configuration, and the CI `sqlite` quality job | Verified locally and by CI run `46704715503` |
-| MySQL 8.4 | CI `database` matrix | CI run `46704715503` failed (2 metadata assertions); corrected, re-verification pending |
+| SQLite | Locally via the default in-memory configuration, and the CI `sqlite` quality job | Verified locally and by CI runs `46704715503` and `46719551322` |
+| MySQL 8.4 | CI `database` matrix | Verified by CI run `46719551322` (365 tests passed) |
 | MariaDB 11.4 | CI `database` matrix | Passed CI run `46704715503` |
-| PostgreSQL 16 | CI `database` matrix | CI run `46704715503` failed (connection encoding); corrected, re-verification pending |
+| PostgreSQL 16 | CI `database` matrix | Verified by CI run `46719551322` (365 tests passed) |
 
 ### CI failure investigation and corrections (2026-12-01)
 
@@ -159,6 +159,6 @@ Run `46704715503` on commit `ecf5154` produced:
 - `PostgreSQL 16` — failed: all 364 tests aborted before assertions with `SQLSTATE[08006] ... invalid value for parameter "client_encoding": "utf8mb4"`. The test harness passed the MySQL charset to the PostgreSQL DSN. Corrected in `tests/TestCase.php` by selecting encoding per driver.
 - `MySQL 8.4` — failed: 2 of 364 tests failed in `MetadataOperationsTest` because MySQL native `JSON` normalized object key order. Corrected by comparing metadata objects with recursively sorted keys and strict value checks; list order stays strict.
 
-Both corrections are confined to the test harness and test assertions. No `src/`, migration, configuration, or dependency change was required, and the engine results above stay unverified for MySQL and PostgreSQL until a new CI run passes.
+Both corrections are confined to the test harness and test assertions. No `src/`, migration, configuration, or dependency change was required. Run `46718328985` then passed MySQL 8.4 and MariaDB 11.4 but failed one PostgreSQL test, because a deliberate duplicate pivot insert aborted the enclosing `RefreshDatabase` transaction. That test now performs the failing insert inside a nested `DB::transaction()` savepoint, asserts the `QueryException`, and confirms the outer transaction is still usable. Run `46719551322` on commit `905e0bf` passed all four jobs.
 
 `tests/Feature/DatabasePortabilityTest.php` adds engine-agnostic coverage: whole-number float metadata filtering, a structured metadata round-trip (multiple keys, nested objects, nested arrays, strict per-value/type checks, and order-independent object comparison) that runs unchanged on all four engines, and a driver-gated assertion that `lockForUpdate()` SQL is emitted for single-mode assignment on server drivers and omitted on SQLite. Real cross-process single-assignment contention is not automated in this phase and remains unverified.
