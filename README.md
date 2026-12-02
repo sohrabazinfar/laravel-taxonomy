@@ -22,6 +22,7 @@ The package works in any Laravel application and makes no CMS-specific assumptio
 - Vetoable pre-operation events and after-commit post-operation events.
 - Bulk create, update, delete, restore, publish, archive, attach, detach, and reorder, with optional atomic execution.
 - Optional caching for hierarchy reads with per-taxonomy and global clearing.
+- Optional, separate Spatie Media Library integration for per-Term images and attachments, with no Spatie dependency in core.
 - Verified against SQLite, MySQL 8.4, MariaDB 11.4, and PostgreSQL 16.
 
 ## Requirements
@@ -53,6 +54,15 @@ php artisan migrate
 ```
 
 See [docs/INSTALLATION.md](docs/INSTALLATION.md) for requirements, configuration publishing, migrations, and cache setup.
+
+## Optional media integration
+
+Media support is a separate, optional package:
+[`packages/laravel-taxonomy-spatie-media`](packages/laravel-taxonomy-spatie-media/README.md).
+It integrates Spatie Media Library to attach images and attachments to Terms and
+to mark one existing image as featured, without adding Spatie to the core
+package. Core requirements, migrations, and `composer.json` are unchanged when
+the integration is not installed.
 
 ## Quick start
 
@@ -111,6 +121,7 @@ $roots = Taxonomy::terms('category')
 - [Product specification](docs/SPECIFICATION.md) — approved requirements.
 - [Decisions](docs/DECISIONS.md) — decision log.
 - [Development status](docs/DEVELOPMENT_STATUS.md) — factual progress and verification.
+- [Media integration](packages/laravel-taxonomy-spatie-media/README.md) — optional Spatie Media Library package.
 
 ## Development
 
@@ -125,12 +136,12 @@ composer format        # Laravel Pint
 composer analyse       # PHPStan level 6
 ```
 
-CI runs the Pest suite on SQLite, MySQL 8.4, MariaDB 11.4, and PostgreSQL 16, and runs Pint, PHPStan, and Composer validation in the SQLite quality job.
+CI runs the Pest suite on SQLite, MySQL 8.4, MariaDB 11.4, and PostgreSQL 16, and runs Pint, PHPStan, and Composer validation in the SQLite quality job. An isolated `media` job runs the optional integration package's tests and quality checks on SQLite with the required image extensions, and a `media-database` matrix runs the integration suite on the three server engines so its row-locking tests execute.
 
 ## Limitations
 
 - No tagged release and no Packagist publication yet.
-- Media, SEO, permissions, audit logging, import/export, routes, and UI are out of scope.
+- Core has no media features; use the optional [media integration](packages/laravel-taxonomy-spatie-media/README.md). SEO, permissions, audit logging, import/export, routes, and UI are out of scope.
 - Real cross-process contention for single-mode assignment is not automated.
 - Direct Eloquent writes bypass package rules, events, and cache invalidation.
 - See [docs/USAGE.md](docs/USAGE.md#limitations) for the full list.
