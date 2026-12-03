@@ -3,9 +3,9 @@
 This file is the factual progress tracker. Update it only after actual repository inspection or completed work.
 
 ## Overall
-- Current phase: Phase 13 — Optional Media Integration
-- Overall status: Phase 13 IN PROGRESS — integration implementation, audit fixes, and local verification complete; changes are uncommitted and the `media`/`media-database` CI jobs have not run.
-- Last verified update: 2026-12-02
+- Current phase: Phase 13 — Optional Media Integration (implementation complete)
+- Overall status: Phase 13 COMPLETE — merged to `main` through PR #1 (merge commit `a2bc33b6fd7d662515229f991b15621a8f847a7e`) and verified by post-merge CI run `47056251631`. No Git tag, GitHub Release, Packagist publication, or media repository split has been performed; release and distribution work remains pending separate authorization.
+- Last verified update: 2026-12-03
 
 ## Phase status
 | Phase | Status | Verification |
@@ -22,7 +22,7 @@ This file is the factual progress tracker. Update it only after actual repositor
 | 10 Caching | COMPLETE | 362 Pest tests passed; Pint passed; PHPStan level 6 passed; Composer valid |
 | 11 Database Compatibility and Quality | COMPLETE | Local: 365 Pest tests passed, Pint passed, PHPStan level 6 passed, Composer valid. CI run `46719551322`: SQLite, MySQL 8.4, MariaDB 11.4, and PostgreSQL 16 all passed |
 | 12 Documentation and Release | COMPLETE | Local: 365 Pest tests passed, Pint passed, PHPStan level 6 passed, Composer valid. CI run `46722041048`: all four engines passed |
-| 13 Optional Media Integration | IN PROGRESS | Local integration suite: 25 passed, 1 skipped (68 assertions); integration Pint passed; PHPStan level 6 passed; Composer valid with an expected `*@dev` warning. Root: 365 passed (975 assertions); Pint passed; PHPStan level 6 passed; Composer strict valid. Media CI job added but not executed |
+| 13 Optional Media Integration | COMPLETE | Merged via PR #1 (merge commit `a2bc33b6fd7d662515229f991b15621a8f847a7e`). Post-merge CI run `47056251631`: core 365 passed (975 assertions) on SQLite, MySQL 8.4, MariaDB 11.4, and PostgreSQL 16; media SQLite 47 passed + 3 expected skips (123 assertions), media MySQL 8.4, MariaDB 11.4, and PostgreSQL 16 50 passed each (129 assertions). Row-locking and concurrency tests passed on all three server engines. Pint, PHPStan level 6, and strict Composer validation passed. Release and distribution pending |
 
 ## Update policy
 For each completed task record:
@@ -725,7 +725,7 @@ Verification status:
 
 ### 2026-12-02 — Phase 13 Optional Media Integration
 
-Status: `IN PROGRESS` — implementation and local verification complete. No commit, tag, push, or new repository was created, and the new `media` CI job has not run.
+Status: `IN PROGRESS` — implementation and local verification complete. No commit, tag, push, or new repository was created, and the new `media` CI job had not run. Superseded by the 2026-12-03 merge entry.
 
 Files created (all under `packages/laravel-taxonomy-spatie-media/`):
 - `composer.json`, `phpunit.xml`, `pint.json`, `phpstan.neon.dist`
@@ -771,7 +771,7 @@ Verification status:
 - Integration SQLite — verified locally by the commands above.
 - Core SQLite — verified locally by the commands above.
 - MySQL 8.4, MariaDB 11.4, PostgreSQL 16 — not exercised for the integration. The `media` CI job is SQLite-only, so the `FOR UPDATE` assertion remains unexecuted. Superseded by the audit-fixes entry below.
-- The existing core CI jobs were not re-run because the change is uncommitted; their definitions are unchanged.
+- At that time the existing core CI jobs were not re-run because the change was uncommitted; their definitions were unchanged.
 
 Known limitations:
 - Local dependency installation used `--ignore-platform-req=ext-exif` because `ext-exif` is absent in this workspace; the new CI job installs `ext-exif` and `ext-fileinfo`. Local green does not prove platform compatibility.
@@ -781,7 +781,7 @@ Known limitations:
 
 ### 2026-12-02 — Phase 13 Audit Fixes
 
-Status: `IN PROGRESS` — release-readiness audit fixes implemented and locally verified on SQLite. No commit, tag, push, or new repository was created. The server-engine `media-database` jobs have not run yet.
+Status: `IN PROGRESS` — release-readiness audit fixes implemented and locally verified on SQLite. No commit, tag, push, or new repository was created. The server-engine `media-database` jobs had not run yet. Superseded by the 2026-12-03 merge entry.
 
 Files changed:
 - `packages/laravel-taxonomy-spatie-media/src/Services/TermMediaService.php` — per-attempt compensation token, transaction plus Term row lock for adds, original-exception preservation, `purgeOrphanedMedia()`, transactional purges, soft-delete-aware media queries, morph-class handling, `TermNotFoundException` consistency.
@@ -814,7 +814,7 @@ Behavior changes:
 
 Verification status:
 - SQLite — verified locally by the commands above.
-- MySQL 8.4, MariaDB 11.4, PostgreSQL 16 — the harness now honors `DB_CONNECTION` and CI defines `media-database` jobs, but those jobs have not run.
+- MySQL 8.4, MariaDB 11.4, PostgreSQL 16 — the harness honors `DB_CONNECTION` and CI defines `media-database` jobs, but those jobs had not run at that point.
 - Local `ext-exif` is still absent; local installs remain development-only.
 
 Known limitations:
@@ -825,7 +825,7 @@ Known limitations:
 
 ### 2026-12-02 — Phase 13 Release-Readiness Audit Fixes (Round 2)
 
-Status: `IN PROGRESS` — the independent read-only audit found release-blocking defects; fixes are implemented and locally verified on SQLite. No commit, tag, push, or new repository was created. The `media` and `media-database` CI jobs have not run.
+Status: `IN PROGRESS` — the independent read-only audit found release-blocking defects; fixes are implemented and locally verified on SQLite. No commit, tag, push, or new repository was created. The `media` and `media-database` CI jobs had not run. Superseded by the 2026-12-03 merge entry.
 
 Files changed:
 - `packages/laravel-taxonomy-spatie-media/src/Models/TermMediaOwner.php` — `delete()` throws before Eloquent fires `deleting`, so Spatie cannot delete media first; `newEloquentBuilder()` returns the read-only builder.
@@ -854,7 +854,7 @@ Behavior changes:
 
 Verification status:
 - SQLite — verified locally by the commands above.
-- MySQL 8.4, MariaDB 11.4, PostgreSQL 16 — `media-database` jobs are defined but have not run; the three skipped tests remain unverified on server engines.
+- MySQL 8.4, MariaDB 11.4, PostgreSQL 16 — `media-database` jobs were defined but had not run at that point; the three skipped tests remained unverified on server engines until the 2026-12-03 merge run.
 - Local `ext-exif` is still absent; local installs remain development-only.
 
 Known limitations:
@@ -862,3 +862,38 @@ Known limitations:
 - A purge that fails part way cannot restore files removed for earlier rows even though its database deletes roll back.
 - Cleanup runs from `TermDeleted`, before an enclosing transaction commits; do not wrap `TermDeletionService::forceDelete()` in an outer transaction.
 - Exactly-one-featured remains a service guarantee; an outer `REPEATABLE READ` transaction can weaken the row-lock guarantee.
+
+### 2026-12-03 — Phase 13 Merged and CI-Verified
+
+Status: `COMPLETE` — the optional media integration is merged to `main` and verified by post-merge CI. No Git tag, GitHub Release, Packagist publication, media repository split, or visibility change was performed.
+
+Merge:
+- PR #1 — "Add Phase 13 optional media integration" — merged 2026-12-03T07:14:00Z.
+- Merge commit: `a2bc33b6fd7d662515229f991b15621a8f847a7e`.
+- Included Phase 13 commit: `7a8feec82fef60bbdbdceaf3e80e303a485aa784`.
+- 28 files changed: the optional package under `packages/laravel-taxonomy-spatie-media/`, root documentation, `.gitignore`, and the `media`/`media-database` CI jobs.
+
+Post-merge CI ([run `47056251631`](https://github.com/sohrabazinfar/laravel-taxonomy/actions/runs/47056251631), `push` to `main`, commit `a2bc33b6fd7d662515229f991b15621a8f847a7e`) — all 8 jobs passed:
+
+| Job | Result |
+|---|---|
+| Core SQLite (quality gates) | 365 passed (975 assertions); Pint, PHPStan level 6, Composer strict valid |
+| Core MySQL 8.4 | 365 passed (975 assertions) |
+| Core MariaDB 11.4 | 365 passed (975 assertions) |
+| Core PostgreSQL 16 | 365 passed (975 assertions) |
+| Media SQLite | 47 passed, 3 expected skips (123 assertions) |
+| Media MySQL 8.4 | 50 passed, 0 skipped (129 assertions) |
+| Media MariaDB 11.4 | 50 passed, 0 skipped (129 assertions) |
+| Media PostgreSQL 16 | 50 passed, 0 skipped (129 assertions) |
+
+The three server-engine media tests — featured-image Term row locking, media-add Term row locking, and concurrent-add compensation safety — executed and passed on MySQL 8.4, MariaDB 11.4, and PostgreSQL 16. The three SQLite skips are the engine-gated `FOR UPDATE` and shared-connection tests.
+
+Verification source:
+- Results above come from the GitHub Actions run; tests were not re-run locally for this status update.
+- Release and distribution status is tracked in `docs/RELEASE.md`.
+
+Pending release and distribution work (not started):
+- The repository is private, so Packagist cannot crawl it.
+- The media package lives in a subdirectory of the core repository and has no standalone repository.
+- The media `composer.json` still uses a path repository and the development core constraint `^1.0@dev || dev-main`.
+- No version tags, GitHub Releases, or Packagist submissions exist for either package.
