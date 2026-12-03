@@ -11,11 +11,49 @@ This guide installs `sohrabazinfar/laravel-taxonomy` in a Laravel application.
 
 The package has no dependency on any CMS, admin panel, or media library.
 
-## Install from the Git repository
+## Install from the private repository
 
-The package is not currently published on Packagist and has no tagged release. Install it directly from its Git repository.
+The package is not published on Packagist and has no tagged release. The repository is private, so install it from a local checkout with a Composer path repository. This is the recommended method and the only one that also supports the optional [media integration](../packages/laravel-taxonomy-spatie-media/docs/INSTALLATION.md). The complete guide, including CI and production layouts, is [PRIVATE_DISTRIBUTION.md](PRIVATE_DISTRIBUTION.md).
 
-Add a VCS repository to the `repositories` array of your application's `composer.json`:
+Clone the repository once:
+
+```bash
+git clone git@github.com:sohrabazinfar/laravel-taxonomy.git ../laravel-taxonomy
+```
+
+Add a path repository to the `repositories` array of your application's `composer.json` and require the package with a stable constraint:
+
+```json
+{
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../laravel-taxonomy",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "sohrabazinfar/laravel-taxonomy": "1.0.0"
+                }
+            }
+        }
+    ],
+    "require": {
+        "sohrabazinfar/laravel-taxonomy": "^1.0"
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
+```
+
+```bash
+composer update
+```
+
+The `versions` override labels the checkout as `1.0.0`; it does not create a release. The installed code is whatever the checkout contains. Set `"symlink": false` for CI and production. See [PRIVATE_DISTRIBUTION.md](PRIVATE_DISTRIBUTION.md) for refresh behavior, CI checkout, and production builds.
+
+### Alternative: VCS for the core package only
+
+The core package can also be installed directly from its Git repository. This route works for core alone; it does not install the media package, which lives in a subdirectory and is not visible through the monorepo's VCS root.
 
 ```json
 {
@@ -24,17 +62,14 @@ Add a VCS repository to the `repositories` array of your application's `composer
             "type": "vcs",
             "url": "https://github.com/sohrabazinfar/laravel-taxonomy.git"
         }
-    ]
+    ],
+    "require": {
+        "sohrabazinfar/laravel-taxonomy": "dev-main#<commit-sha>"
+    }
 }
 ```
 
-Then require the package from the `main` branch:
-
-```bash
-composer require sohrabazinfar/laravel-taxonomy:dev-main
-```
-
-Because the version is requested explicitly as `dev-main`, this works with Composer's default stable minimum stability. When a tagged release is published later, replace `dev-main` with the released version constraint.
+The `#<commit-sha>` fragment pins the exact commit; omit it to follow the tip of `main`. The private repository requires authentication, covered in [PRIVATE_DISTRIBUTION.md](PRIVATE_DISTRIBUTION.md#authentication). When a tagged release is published later, replace the dev constraint with the released version constraint.
 
 The package registers `SohrabAzinfar\Taxonomy\TaxonomyServiceProvider` through Composer package discovery, so no manual provider registration is required.
 

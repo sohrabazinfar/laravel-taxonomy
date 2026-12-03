@@ -66,7 +66,8 @@ All engines are exercised by `.github/workflows/ci.yml`. A release requires a gr
 ### Documentation
 
 - [x] `README.md` provides an accurate introduction and documentation index.
-- [x] `docs/INSTALLATION.md` matches the real core installation path (Git VCS repository).
+- [x] `docs/INSTALLATION.md` matches the real core installation path (private path repository, with VCS as a core-only alternative).
+- [x] `docs/PRIVATE_DISTRIBUTION.md` documents the dual path repository installation for both packages, plus CI, production, authentication, and pinning caveats.
 - [x] `docs/USAGE.md` covers configuration, Terms, languages, hierarchy, assignments, queries, metadata, lifecycle, deletion, events, bulk, cache, and exceptions.
 - [x] `docs/EXAMPLES.md` examples are labeled illustrative.
 - [x] `packages/laravel-taxonomy-spatie-media/README.md` and its `docs/` describe the optional integration and its path-repository installation.
@@ -84,6 +85,8 @@ All engines are exercised by `.github/workflows/ci.yml`. A release requires a gr
 - [ ] Packagist submissions — intentionally not performed.
 
 ### Distribution limitations
+
+While the repository is private and untagged, the supported installation path is documented in [PRIVATE_DISTRIBUTION.md](PRIVATE_DISTRIBUTION.md): a single checkout of this monorepo with two Composer path repositories. That document is authoritative for private installation. A VCS repository can install the core package alone; it cannot expose the media subdirectory.
 
 Independent Packagist publication of the media package is blocked until these are resolved:
 
@@ -137,6 +140,6 @@ php artisan migrate
 - A shared cache store is required for multi-server deployments.
 - No `forceDeleteMany()` exists.
 - PostgreSQL `REPEATABLE READ` is not guaranteed safe for single-mode assignment.
-- The optional media package is shipped inside this repository and is not independently installable from Packagist until it has a standalone repository or an explicitly supported alternative distribution.
+- The optional media package is shipped inside this repository and is not independently installable from Packagist until it has a standalone repository or an explicitly supported alternative distribution. Until then, install it with the dual path repository setup in [PRIVATE_DISTRIBUTION.md](PRIVATE_DISTRIBUTION.md).
 - The media integration registers no image conversions or responsive images.
 - Exactly-one-featured is enforced by the media service, not by a database constraint.
