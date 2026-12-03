@@ -2,6 +2,9 @@
 /composer.lock
 /.phpunit.cache/
 /.phpunit.result.cache
+/packages/laravel-taxonomy-spatie-media/vendor/
+/packages/laravel-taxonomy-spatie-media/composer.lock
+/packages/laravel-taxonomy-spatie-media/.phpunit.cache/
 /build/
 /coverage/
 .idea/
