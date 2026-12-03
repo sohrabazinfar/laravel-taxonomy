@@ -39,19 +39,57 @@ conversions. This integration registers no conversions.
 
 ## Installation
 
-See [docs/INSTALLATION.md](docs/INSTALLATION.md) for the full steps. In short:
+See [docs/INSTALLATION.md](docs/INSTALLATION.md) for the full steps. In short,
+install both packages from a single checkout of the monorepo with two Composer
+path repositories (neither package is published on Packagist and there is no
+tag):
 
-1. Install the core package and Spatie Media Library.
-2. Install this package from the core repository with a Composer path
-   repository (it is not published on Packagist and has no tag).
-3. Publish and run the Spatie Media Library migration.
-4. Optionally publish `config/taxonomy-media.php`.
+```json
+{
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../laravel-taxonomy",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "sohrabazinfar/laravel-taxonomy": "1.0.0"
+                }
+            }
+        },
+        {
+            "type": "path",
+            "url": "../laravel-taxonomy/packages/laravel-taxonomy-spatie-media",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "sohrabazinfar/laravel-taxonomy-spatie-media": "1.0.0"
+                }
+            }
+        }
+    ],
+    "require": {
+        "sohrabazinfar/laravel-taxonomy": "^1.0",
+        "sohrabazinfar/laravel-taxonomy-spatie-media": "^1.0"
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
+```
+
+Then:
 
 ```bash
+composer update
 php artisan vendor:publish --provider="Spatie\MediaLibrary\MediaLibraryServiceProvider" --tag="medialibrary-migrations"
 php artisan vendor:publish --tag=taxonomy-media-config
 php artisan migrate
 ```
+
+A VCS repository pointed at the monorepo root exposes the core package only, not
+this subdirectory. The authoritative guide for private installation, including
+CI and production layouts, is
+[PRIVATE_DISTRIBUTION.md](../../docs/PRIVATE_DISTRIBUTION.md).
 
 ## Quick start
 

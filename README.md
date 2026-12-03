@@ -34,26 +34,41 @@ The package works in any Laravel application and makes no CMS-specific assumptio
 
 ## Installation
 
-The package is not published on Packagist and has no tagged release. Install it from the Git repository:
+The package is not published on Packagist and has no tagged release. The repository is private, so install it from a local checkout with a Composer path repository:
+
+```bash
+git clone git@github.com:sohrabazinfar/laravel-taxonomy.git ../laravel-taxonomy
+```
 
 ```json
 {
     "repositories": [
         {
-            "type": "vcs",
-            "url": "https://github.com/sohrabazinfar/laravel-taxonomy.git"
+            "type": "path",
+            "url": "../laravel-taxonomy",
+            "options": {
+                "symlink": true,
+                "versions": {
+                    "sohrabazinfar/laravel-taxonomy": "1.0.0"
+                }
+            }
         }
-    ]
+    ],
+    "require": {
+        "sohrabazinfar/laravel-taxonomy": "^1.0"
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
 }
 ```
 
 ```bash
-composer require sohrabazinfar/laravel-taxonomy:dev-main
+composer update
 php artisan vendor:publish --tag=taxonomy-config
 php artisan migrate
 ```
 
-See [docs/INSTALLATION.md](docs/INSTALLATION.md) for requirements, configuration publishing, migrations, and cache setup.
+See [docs/INSTALLATION.md](docs/INSTALLATION.md) for requirements, configuration publishing, migrations, and cache setup. See [docs/PRIVATE_DISTRIBUTION.md](docs/PRIVATE_DISTRIBUTION.md) for the authoritative private distribution guide: dual path repositories for both packages, CI and production layouts, authentication, and versioning caveats. A VCS install of the core package alone is documented there as an alternative.
 
 ## Optional media integration
 
