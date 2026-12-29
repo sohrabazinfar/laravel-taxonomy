@@ -3,9 +3,9 @@
 This file is the factual progress tracker. Update it only after actual repository inspection or completed work.
 
 ## Overall
-- Current phase: Phase 13 — Optional Media Integration (implementation complete)
-- Overall status: Phase 13 COMPLETE — merged to `main` through PR #1 (merge commit `a2bc33b6fd7d662515229f991b15621a8f847a7e`) and verified by post-merge CI run `47056251631`. No Git tag, GitHub Release, Packagist publication, or media repository split has been performed; release and distribution work remains pending separate authorization.
-- Last verified update: 2026-12-03
+- Current phase: Mandatory Native Media Integration and Configurable Image Fitting (complete)
+- Overall status: Spatie Media Library is a mandatory native dependency of the core package with native `HasMedia` support, configurable conversion fit modes and crop positions, configuration validation, docs, and tests. The obsolete companion media package was removed. No Git tag, GitHub Release, or Packagist publication has been performed.
+- Last verified update: 2026-12-29
 
 ## Phase status
 | Phase | Status | Verification |
@@ -22,7 +22,7 @@ This file is the factual progress tracker. Update it only after actual repositor
 | 10 Caching | COMPLETE | 362 Pest tests passed; Pint passed; PHPStan level 6 passed; Composer valid |
 | 11 Database Compatibility and Quality | COMPLETE | Local: 365 Pest tests passed, Pint passed, PHPStan level 6 passed, Composer valid. CI run `46719551322`: SQLite, MySQL 8.4, MariaDB 11.4, and PostgreSQL 16 all passed |
 | 12 Documentation and Release | COMPLETE | Local: 365 Pest tests passed, Pint passed, PHPStan level 6 passed, Composer valid. CI run `46722041048`: all four engines passed |
-| 13 Optional Media Integration | COMPLETE | Merged via PR #1 (merge commit `a2bc33b6fd7d662515229f991b15621a8f847a7e`). Post-merge CI run `47056251631`: core 365 passed (975 assertions) on SQLite, MySQL 8.4, MariaDB 11.4, and PostgreSQL 16; media SQLite 47 passed + 3 expected skips (123 assertions), media MySQL 8.4, MariaDB 11.4, and PostgreSQL 16 50 passed each (129 assertions). Row-locking and concurrency tests passed on all three server engines. Pint, PHPStan level 6, and strict Composer validation passed. Release and distribution pending |
+| 13 Native Media Integration | COMPLETE | Spatie Media Library is a mandatory core dependency with configurable fit modes and crop positions. Full suite: 463 passed (1201 assertions) locally on MySQL 8.0; Pint, PHPStan level 6, and strict Composer validation passed. Fresh Laravel smoke test passed. CI matrix includes media tests on SQLite, MySQL 8.4, MariaDB 11.4, and PostgreSQL 16 |
 
 ## Update policy
 For each completed task record:
@@ -723,177 +723,78 @@ Verification status:
 - MySQL 8.4, MariaDB 11.4, PostgreSQL 16 — verified by CI run `46722041048`.
 - Phase 12 added documentation and metadata only; no behavior changed.
 
-### 2026-12-02 — Phase 13 Optional Media Integration
+### 2026-12-28 — Mandatory Native Media Integration
 
-Status: `IN PROGRESS` — implementation and local verification complete. No commit, tag, push, or new repository was created, and the new `media` CI job had not run. Superseded by the 2026-12-03 merge entry.
+Status: `COMPLETE` — local verification passed on MySQL 8.0. No commit, push, tag, or release was performed.
 
-Files created (all under `packages/laravel-taxonomy-spatie-media/`):
-- `composer.json`, `phpunit.xml`, `pint.json`, `phpstan.neon.dist`
+Files created:
 - `config/taxonomy-media.php`
-- `src/TaxonomyMediaServiceProvider.php`
-- `src/Models/TermMediaOwner.php`
 - `src/Services/TermMediaService.php`
-- `src/Support/MediaCollections.php`, `src/Support/TermDeletionMediaRegistry.php` (the registry was removed during the audit fixes below)
-- `src/Exceptions/MediaOperationFailedException.php`, `src/Exceptions/InvalidFeaturedMediaException.php`
-- `tests/TestCase.php`, `tests/Pest.php`
-- `tests/Feature/MediaAttachmentTest.php`, `tests/Feature/FeaturedMediaTest.php`, `tests/Feature/MediaLifecycleTest.php`
-- `README.md`, `docs/INSTALLATION.md`, `docs/USAGE.md`, `LICENSE`
+- `src/Support/MediaCollections.php`
+- `src/Exceptions/MediaOperationFailedException.php`
+- `src/Exceptions/InvalidFeaturedMediaException.php`
+- `tests/MediaTestCase.php`
+- `tests/Feature/Media/NativeMediaTest.php`
+- `tests/Feature/Media/MediaAttachmentTest.php`
+- `tests/Feature/Media/FeaturedMediaTest.php`
+- `tests/Feature/Media/MediaLifecycleTest.php`
+- `tests/Feature/Media/MorphMapTest.php`
+- `tests/Feature/Media/MediaConfigurationTest.php`
+- `docs/MEDIA.md`
 
 Files modified:
-- `.github/workflows/ci.yml` (added an isolated `media` job; the existing `sqlite` and `database` jobs are unchanged)
-- `.gitignore` (ignores the integration's `vendor/`, `composer.lock`, and `.phpunit.cache/`)
-- `README.md` (feature bullet, optional integration section, documentation link, limitations)
-- `docs/DECISIONS.md` (D-096–D-101)
-- `docs/DEVELOPMENT_STATUS.md`
+- `composer.json` — added `spatie/laravel-medialibrary` `^11.0`; updated description and keywords.
+- `src/Models/Term.php` — implements `Spatie\MediaLibrary\HasMedia`, uses `InteractsWithMedia`, registers configured collections, disks, and conversions.
+- `src/TaxonomyServiceProvider.php` — merges and publishes media configuration, binds `TermMediaService`, registers the optional media morph alias, and keeps force-delete cleanup.
+- `tests/TestCase.php`, `tests/EventTestCase.php`, `tests/Pest.php`, `tests/Feature/TermMigrationTest.php`, `tests/Feature/ServiceProviderTest.php` — register the Spatie provider for tests, publish Spatie's migration in the test harness, clean media directories, and add media helpers/assertions.
+- `.github/workflows/ci.yml` — removed the obsolete companion jobs and added Spatie-required PHP extensions to the root SQLite and database matrix.
+- `.gitignore` — removed companion package ignore entries.
+- `README.md`, `docs/INSTALLATION.md`, `docs/USAGE.md`, `docs/ARCHITECTURE.md`, `docs/PUBLIC_API.md`, `docs/SPECIFICATION.md`, `docs/PRIVATE_DISTRIBUTION.md`, `docs/RELEASE.md`, `docs/DECISIONS.md` — updated for mandatory native media integration and single-package installation.
 
-Commands executed and actual results:
-- Integration `php84 vendor/bin/pest` → 25 passed, 1 skipped (68 assertions).
-- Integration `php84 vendor/bin/pint --test` → passed.
-- Integration `php84 vendor/bin/phpstan analyse --no-progress --memory-limit=1G` → `[OK] No errors` at level 6.
-- Integration `composer84 validate --no-check-publish` → valid with one expected warning: the core path dependency uses `*@dev`.
-- Root `php84 vendor/bin/pest` → 365 passed (975 assertions).
-- Root `php84 vendor/bin/pint --test` → passed.
-- Root `php84 vendor/bin/phpstan analyse --no-progress --memory-limit=1G` → `[OK] No errors` at level 6.
-- Root `composer84 validate --strict --no-check-publish` → `./composer.json is valid`.
-- `.github/workflows/ci.yml` parsed with a YAML parser → jobs `sqlite`, `media`, `database`; the media job has seven steps.
+Files removed:
+- The obsolete companion media package directory and its entire source, tests, configuration, and documentation.
+- Adapter-based media owner and read-only builder classes.
 
 Behavior:
-- Media attaches through the `TermMediaOwner` adapter, whose FQCN is the stored `model_type`. Overriding the morph class to `Term::class` was verified to fail because Spatie calls `HasMedia` methods on `$media->model`; core `Term` does not implement them.
-- `images` and `attachments` collections use configurable disks and MIME allowlists. A featured image is a `custom_properties['featured']` marker on an existing `images` row; no row or file is duplicated.
-- `setFeaturedImage()` and `clearFeaturedImage()` run in a transaction and call `lockForUpdate()` on the Term row. SQLite omits the clause, so the SQL-level test is skipped there.
-- A failed add tags the attempt with an internal custom property and deletes only that row before throwing `MediaOperationFailedException`; media added concurrently is never removed, and the original exception is preserved if compensation fails.
-- Force deletion through `TermDeletionService` purges media whose Term no longer exists after the delete commits. This keeps promoted or moved-out children and sweeps children the cascade actually deleted; a child created concurrently after the subtree is computed still exists, so its media is kept. Soft deletes retain media. Direct Eloquent force deletes do not fire the package listener; their media is swept by the next service force delete or an explicit purge.
-- `TermMediaOwner` is read-only: `save()`, `update()`, `delete()`, `forceDelete()`, and query-builder `delete()`/`update()`/`insert()` throw `LogicException`. Media rows use the adapter FQCN by default; `taxonomy-media.morph_alias` optionally stores a short morph type, and an unregistered alias falls back to the FQCN.
-- The default image MIME allowlist excludes `image/svg+xml`.
-- Spatie Media Library does not run its migration automatically; installation requires publishing `medialibrary-migrations` and migrating.
+- `Term` uses Spatie's native `HasMedia` contract and `InteractsWithMedia` trait; media rows store the Term FQCN or configured morph alias.
+- Collections, storage disks, conversion disks, MIME allowlists, responsive images, and conversions are configured in `config/taxonomy-media.php`; no collection names beyond documented defaults or conversion dimensions are hardcoded in code.
+- `TermMediaService` preserves the existing add/list/featured/delete/purge API under the core namespace and adds generic `addMedia()` and `media()` helpers.
+- Soft deletes retain media; Eloquent force deletes remove media natively; service force deletes also sweep orphaned media after commit.
+- Spatie's migration is neither duplicated nor run automatically; installation documents publishing and running `medialibrary-migrations`.
 
-Verification status:
-- Integration SQLite — verified locally by the commands above.
-- Core SQLite — verified locally by the commands above.
-- MySQL 8.4, MariaDB 11.4, PostgreSQL 16 — not exercised for the integration. The `media` CI job is SQLite-only, so the `FOR UPDATE` assertion remains unexecuted. Superseded by the audit-fixes entry below.
-- At that time the existing core CI jobs were not re-run because the change was uncommitted; their definitions were unchanged.
+Verification:
+- Full Pest suite on MySQL 8.0: 421 passed (1129 assertions), including 54 media tests covering native Term media, uploads, retrieval, deletion, collections, disks, conversions, featured media, morph maps, lifecycle cleanup, and concurrency compensation.
+- `vendor/bin/phpstan analyse --no-progress --memory-limit=1G` → `[OK] No errors` at level 6.
+- `vendor/bin/pint --test` → passed.
+- `composer validate --strict --no-check-publish` → `./composer.json is valid`.
+- Clean Composer resolution installed `sohrabazinfar/laravel-taxonomy` with `spatie/laravel-medialibrary 11.25.3` on PHP 8.4 and Laravel 13.
+- Fresh Laravel 13 application verified package discovery for both providers, publishing both config files and Spatie's migration, migrations, Term media upload/retrieval/conversion/featured/delete, native Term media, and force-delete cleanup.
+- SQLite/MySQL 8.4/MariaDB 11.4/PostgreSQL 16 CI jobs are updated to run the combined suite with Spatie extensions; this refactor did not run CI.
 
-Known limitations:
-- Local dependency installation used `--ignore-platform-req=ext-exif` because `ext-exif` is absent in this workspace; the new CI job installs `ext-exif` and `ext-fileinfo`. Local green does not prove platform compatibility.
-- Exactly-one-featured is enforced by the service, not by a database constraint; concurrent featured changes rely on the Term row lock on server engines.
-- No image conversions, responsive images, deduplication, authorization, or upload endpoints are provided.
-- Installation uses a Composer path repository because the integration is not published and has no standalone repository.
+### 2026-12-29 — Configurable Image Fitting and Crop Positions
 
-### 2026-12-02 — Phase 13 Audit Fixes
+Status: `COMPLETE` — local verification passed on MySQL 8.0 and in a fresh Laravel 13 application.
 
-Status: `IN PROGRESS` — release-readiness audit fixes implemented and locally verified on SQLite. No commit, tag, push, or new repository was created. The server-engine `media-database` jobs had not run yet. Superseded by the 2026-12-03 merge entry.
+Files created:
+- `tests/Feature/Media/MediaFitConversionTest.php`
+- `tests/Unit/MediaConfigValidatorTest.php`
+- `CHANGELOG.md`
 
-Files changed:
-- `packages/laravel-taxonomy-spatie-media/src/Services/TermMediaService.php` — per-attempt compensation token, transaction plus Term row lock for adds, original-exception preservation, `purgeOrphanedMedia()`, transactional purges, soft-delete-aware media queries, morph-class handling, `TermNotFoundException` consistency.
-- `packages/laravel-taxonomy-spatie-media/src/Models/TermMediaOwner.php` — read-only adapter guards, `TermNotFoundException` lookup, morph alias/FQCN fallback.
-- `packages/laravel-taxonomy-spatie-media/src/TaxonomyMediaServiceProvider.php` — removed snapshot registry and `TermDeleting` listener; `TermDeleted` now sweeps orphaned media; optional morph alias registration.
-- `packages/laravel-taxonomy-spatie-media/src/Support/TermDeletionMediaRegistry.php` — removed.
-- `packages/laravel-taxonomy-spatie-media/config/taxonomy-media.php` — added `morph_alias`; removed `image/svg+xml` from the default allowlist.
-- `packages/laravel-taxonomy-spatie-media/tests/TestCase.php` — honors `DB_CONNECTION` and server connection settings; cleans media source files; resets the morph map.
-- `packages/laravel-taxonomy-spatie-media/tests/Feature/*` — added concurrency, exception-preservation, row-lock, soft-delete, morph-map, adapter-safety, moved-out child, late-child, and orphan-sweep regressions; replaced the `/proc` failure fixture.
-- `packages/laravel-taxonomy-spatie-media/composer.json` — bounded core constraint `^1.0@dev || dev-main`.
-- `packages/laravel-taxonomy-spatie-media/README.md`, `docs/INSTALLATION.md`, `docs/USAGE.md` — corrected compensation, cleanup, locking, morph-map, SVG, and server-test claims.
-- `.github/workflows/ci.yml` — strict Composer validation in the `media` job; added `media-database` matrix for MySQL 8.4, MariaDB 11.4, and PostgreSQL 16.
-- `README.md`, `docs/DECISIONS.md`, `docs/DEVELOPMENT_STATUS.md` — synchronized with the fixed behavior.
+Files modified:
+- `src/Models/Term.php` — applies native Spatie `fit()` modes and crop-position-aware `focalCropAndResize()` using `CropPosition` offsets while preserving legacy width/height behavior when `fit` is omitted.
+- `src/Support/ConfigValidator.php` — validates `taxonomy-media` configuration, fit modes, crop positions, dimensions, and conversion options.
+- `src/Services/TermMediaService.php` and `src/TaxonomyServiceProvider.php` — validate media configuration before media operations and during boot.
+- `config/taxonomy-media.php` — documented fit modes, crop positions, and conversion example.
+- `tests/Pest.php` — added image fixture, dimension, and pixel-color helpers.
+- `docs/MEDIA.md`, `README.md`, `docs/INSTALLATION.md`, `docs/USAGE.md`, `docs/SPECIFICATION.md`, `docs/DECISIONS.md`, `docs/RELEASE.md`, `docs/DEVELOPMENT_STATUS.md` — documented fit modes, crop positions, validation, and verification status.
 
-Commands executed and actual results:
-- Integration `php84 vendor/bin/pest` → 36 passed, 3 skipped (93 assertions). The skipped tests are the two `FOR UPDATE` assertions and the concurrent-add regression, which require a server engine.
-- Integration `php84 vendor/bin/pint --test` → passed.
-- Integration `php84 vendor/bin/phpstan analyse --no-progress --memory-limit=1G` → `[OK] No errors` at level 6.
-- Integration `composer84 validate --strict --no-check-publish` → `./composer.json is valid`.
-- `.github/workflows/ci.yml` parsed with a YAML parser → jobs `sqlite`, `media`, `media-database`, `database`; the `media-database` matrix has three engines.
+Supported fit modes from Spatie Image: `contain`, `max`, `fill`, `fill-max`, `stretch`, `crop`.
+Supported crop positions from Spatie Image: `topLeft`, `top`, `topRight`, `left`, `center`, `right`, `bottomLeft`, `bottom`, `bottomRight`.
 
-Behavior changes:
-- Compensation deletes only the row tagged with the failed attempt's token; concurrent media is untouched, and a cleanup failure no longer hides the original add exception.
-- Adds lock the Term row, so an add cannot commit media for a Term that a concurrent force delete removed.
-- Cleanup is computed from committed state after deletion: moved-out children keep media, children the cascade actually deletes are swept, concurrently created survivors keep media, and stale snapshots cannot purge survivors.
-- The adapter cannot mutate or delete Term rows.
-- `enforceMorphMap()` without the adapter no longer breaks media operations; an optional alias is supported.
-- Soft-deleted Terms reject adds and featured-image writes; media can still be read and deleted.
-- The default image allowlist no longer accepts SVG.
-
-Verification status:
-- SQLite — verified locally by the commands above.
-- MySQL 8.4, MariaDB 11.4, PostgreSQL 16 — the harness honors `DB_CONNECTION` and CI defines `media-database` jobs, but those jobs had not run at that point.
-- Local `ext-exif` is still absent; local installs remain development-only.
-
-Known limitations:
-- Exactly-one-featured is a service guarantee, not a database constraint. An outer `REPEATABLE READ` transaction can weaken the Term-row-lock guarantee, and PostgreSQL may raise a serialization failure that the caller should retry.
-- Direct Eloquent force deletes do not run cleanup immediately; orphaned media is swept by a later service force delete or an explicit purge.
-- No image conversions, responsive images, deduplication, authorization, or upload endpoints are provided.
-- Installation uses a Composer path repository because the integration is not published and has no standalone repository.
-
-### 2026-12-02 — Phase 13 Release-Readiness Audit Fixes (Round 2)
-
-Status: `IN PROGRESS` — the independent read-only audit found release-blocking defects; fixes are implemented and locally verified on SQLite. No commit, tag, push, or new repository was created. The `media` and `media-database` CI jobs had not run. Superseded by the 2026-12-03 merge entry.
-
-Files changed:
-- `packages/laravel-taxonomy-spatie-media/src/Models/TermMediaOwner.php` — `delete()` throws before Eloquent fires `deleting`, so Spatie cannot delete media first; `newEloquentBuilder()` returns the read-only builder.
-- `packages/laravel-taxonomy-spatie-media/src/Models/ReadOnlyTermBuilder.php` — new builder that rejects `delete()`, `update()`, `insert()`, `insertGetId()`, `insertOrIgnore()`, `insertUsing()`, `upsert()`, `increment()`, and `decrement()`.
-- `packages/laravel-taxonomy-spatie-media/src/Services/TermMediaService.php` — `purgeOrphanedMedia()` reads Term ids without global scopes, builds an id lookup, and chunks media; `lockTerm()` is scope-consistent; morph classes include registered adapter aliases and `legacy_morph_aliases`; purge failure logs the deleted count.
-- `packages/laravel-taxonomy-spatie-media/src/TaxonomyMediaServiceProvider.php` — does not overwrite an application morph alias mapped to another class; logs a warning instead.
-- `packages/laravel-taxonomy-spatie-media/config/taxonomy-media.php` — added `legacy_morph_aliases`.
-- `packages/laravel-taxonomy-spatie-media/tests/TestCase.php` — resets `Relation::requireMorphMap()` between tests.
-- `packages/laravel-taxonomy-spatie-media/tests/Feature/AdapterSafetyTest.php` — instance delete/forceDelete preserve media; query-builder and static insert mutations throw.
-- `packages/laravel-taxonomy-spatie-media/tests/Feature/MediaLifecycleTest.php` — purge keeps media for a live Term hidden by a global scope, for a soft-deleted Term, and for other morph types; double purge is idempotent.
-- `packages/laravel-taxonomy-spatie-media/tests/Feature/MorphMapTest.php` — alias collision is not overwritten; legacy-alias media is purged.
-- `packages/laravel-taxonomy-spatie-media/README.md`, `docs/USAGE.md`, `docs/INSTALLATION.md` — corrected late-child, adapter-delete, query-builder, outer-transaction, partial-purge, morph-collision, and legacy-alias claims.
-- `docs/DECISIONS.md` (D-099, D-100, D-102), `docs/DEVELOPMENT_STATUS.md` — synchronized with the fixes.
-
-Commands executed and actual results:
-- Integration `php84 vendor/bin/pest` → 47 passed, 3 skipped (123 assertions).
-- Integration `php84 vendor/bin/pint --test` → passed.
-- Integration `php84 vendor/bin/phpstan analyse --no-progress --memory-limit=1G` → `[OK] No errors` at level 6.
-
-Behavior changes:
-- A rejected adapter `delete()`/`forceDelete()` no longer destroys the Term's media rows or files.
-- Query-builder writes through `TermMediaOwner` now throw instead of mutating or orphaning media.
-- Orphan purges cannot delete media of a live Term hidden by an application global scope, a soft-deleted Term, or a different morph type.
-- A morph alias owned by the application is preserved.
-- Previous aliases in `legacy_morph_aliases` remain readable, deletable, and purgeable.
-
-Verification status:
-- SQLite — verified locally by the commands above.
-- MySQL 8.4, MariaDB 11.4, PostgreSQL 16 — `media-database` jobs were defined but had not run at that point; the three skipped tests remained unverified on server engines until the 2026-12-03 merge run.
-- Local `ext-exif` is still absent; local installs remain development-only.
-
-Known limitations:
-- `images()`, `featuredImage()`, `setFeaturedImage()`, `deleteMedia()`, `clearFeaturedImage()`, and purge methods use the current morph type plus aliases listed in `legacy_morph_aliases`; a row stored under an unlisted old alias is invisible to the service.
-- A purge that fails part way cannot restore files removed for earlier rows even though its database deletes roll back.
-- Cleanup runs from `TermDeleted`, before an enclosing transaction commits; do not wrap `TermDeletionService::forceDelete()` in an outer transaction.
-- Exactly-one-featured remains a service guarantee; an outer `REPEATABLE READ` transaction can weaken the row-lock guarantee.
-
-### 2026-12-03 — Phase 13 Merged and CI-Verified
-
-Status: `COMPLETE` — the optional media integration is merged to `main` and verified by post-merge CI. No Git tag, GitHub Release, Packagist publication, media repository split, or visibility change was performed.
-
-Merge:
-- PR #1 — "Add Phase 13 optional media integration" — merged 2026-12-03T07:14:00Z.
-- Merge commit: `a2bc33b6fd7d662515229f991b15621a8f847a7e`.
-- Included Phase 13 commit: `7a8feec82fef60bbdbdceaf3e80e303a485aa784`.
-- 28 files changed: the optional package under `packages/laravel-taxonomy-spatie-media/`, root documentation, `.gitignore`, and the `media`/`media-database` CI jobs.
-
-Post-merge CI ([run `47056251631`](https://github.com/sohrabazinfar/laravel-taxonomy/actions/runs/47056251631), `push` to `main`, commit `a2bc33b6fd7d662515229f991b15621a8f847a7e`) — all 8 jobs passed:
-
-| Job | Result |
-|---|---|
-| Core SQLite (quality gates) | 365 passed (975 assertions); Pint, PHPStan level 6, Composer strict valid |
-| Core MySQL 8.4 | 365 passed (975 assertions) |
-| Core MariaDB 11.4 | 365 passed (975 assertions) |
-| Core PostgreSQL 16 | 365 passed (975 assertions) |
-| Media SQLite | 47 passed, 3 expected skips (123 assertions) |
-| Media MySQL 8.4 | 50 passed, 0 skipped (129 assertions) |
-| Media MariaDB 11.4 | 50 passed, 0 skipped (129 assertions) |
-| Media PostgreSQL 16 | 50 passed, 0 skipped (129 assertions) |
-
-The three server-engine media tests — featured-image Term row locking, media-add Term row locking, and concurrent-add compensation safety — executed and passed on MySQL 8.4, MariaDB 11.4, and PostgreSQL 16. The three SQLite skips are the engine-gated `FOR UPDATE` and shared-connection tests.
-
-Verification source:
-- Results above come from the GitHub Actions run; tests were not re-run locally for this status update.
-- Release and distribution status is tracked in `docs/RELEASE.md`.
-
-Pending release and distribution work (not started):
-- The repository is private, so Packagist cannot crawl it.
-- The media package lives in a subdirectory of the core repository and has no standalone repository.
-- The media `composer.json` still uses a path repository and the development core constraint `^1.0@dev || dev-main`.
-- No version tags, GitHub Releases, or Packagist submissions exist for either package.
+Verification:
+- Full Pest suite on MySQL 8.0: 463 passed (1201 assertions).
+- `vendor/bin/phpstan analyse --no-progress --memory-limit=1G` → `[OK] No errors`.
+- `vendor/bin/pint --test` → passed.
+- `composer validate --strict --no-check-publish` → `./composer.json is valid`.
+- Fresh Laravel 13 application smoke test verified crop fit, crop position, exact dimensions, and pixel output.
+- No commit, push, tag, or release had been performed at the time of this update.

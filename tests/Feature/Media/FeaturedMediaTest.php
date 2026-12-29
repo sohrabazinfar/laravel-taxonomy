@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Assert;
+use SohrabAzinfar\Taxonomy\Exceptions\InvalidFeaturedMediaException;
 use SohrabAzinfar\Taxonomy\Exceptions\TermNotFoundException;
-use SohrabAzinfar\TaxonomyMedia\Exceptions\InvalidFeaturedMediaException;
-use SohrabAzinfar\TaxonomyMedia\Support\MediaCollections;
+use SohrabAzinfar\Taxonomy\Support\MediaCollections;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 it('selects an existing image as featured without adding media or files', function () {

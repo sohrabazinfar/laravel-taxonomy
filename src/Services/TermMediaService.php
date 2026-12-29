@@ -2,19 +2,20 @@
 
 declare(strict_types=1);
 
-namespace SohrabAzinfar\TaxonomyMedia\Services;
+namespace SohrabAzinfar\Taxonomy\Services;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
+use SohrabAzinfar\Taxonomy\Exceptions\InvalidFeaturedMediaException;
+use SohrabAzinfar\Taxonomy\Exceptions\MediaOperationFailedException;
 use SohrabAzinfar\Taxonomy\Exceptions\TermNotFoundException;
 use SohrabAzinfar\Taxonomy\Models\Term;
-use SohrabAzinfar\TaxonomyMedia\Exceptions\InvalidFeaturedMediaException;
-use SohrabAzinfar\TaxonomyMedia\Exceptions\MediaOperationFailedException;
-use SohrabAzinfar\TaxonomyMedia\Models\TermMediaOwner;
-use SohrabAzinfar\TaxonomyMedia\Support\MediaCollections;
+use SohrabAzinfar\Taxonomy\Support\ConfigValidator;
+use SohrabAzinfar\Taxonomy\Support\MediaCollections;
 use Spatie\MediaLibrary\MediaCollections\Models\Collections\MediaCollection as SpatieMediaCollection;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Throwable;
@@ -23,12 +24,63 @@ final class TermMediaService
 {
     public function addImage(Term $term, string $path, ?string $name = null, ?string $fileName = null): Media
     {
-        return $this->add($term, $path, MediaCollections::IMAGES, $name, $fileName);
+        return $this->addMedia($term, $path, MediaCollections::IMAGES, $name, $fileName);
     }
 
     public function addAttachment(Term $term, string $path, ?string $name = null, ?string $fileName = null): Media
     {
-        return $this->add($term, $path, MediaCollections::ATTACHMENTS, $name, $fileName);
+        return $this->addMedia($term, $path, MediaCollections::ATTACHMENTS, $name, $fileName);
+    }
+
+    public function addMedia(
+        Term $term,
+        string $path,
+        string $collection,
+        ?string $name = null,
+        ?string $fileName = null,
+    ): Media {
+        ConfigValidator::validateMedia(config('taxonomy-media'));
+
+        if (! MediaCollections::isConfigured($collection)) {
+            throw new InvalidArgumentException(sprintf(
+                'Media collection [%s] is not configured in [taxonomy-media.collections].',
+                $collection,
+            ));
+        }
+
+        if (! is_file($path) || ! is_readable($path)) {
+            throw MediaOperationFailedException::fileMissing($path);
+        }
+
+        return DB::transaction(function () use ($term, $path, $collection, $name, $fileName): Media {
+            $locked = $this->lockTerm($term);
+
+            $attempt = Str::uuid()->toString();
+
+            $adder = $locked->addMedia($path)
+                ->preservingOriginal()
+                ->withCustomProperties([MediaCollections::ATTEMPT_PROPERTY => $attempt]);
+
+            if ($name !== null && trim($name) !== '') {
+                $adder->usingName($name);
+            }
+
+            if ($fileName !== null && trim($fileName) !== '') {
+                $adder->usingFileName($fileName);
+            }
+
+            try {
+                $media = $adder->toMediaCollection($collection);
+            } catch (Throwable $exception) {
+                $this->purgeAttempt($locked, $attempt, $exception);
+
+                throw MediaOperationFailedException::couldNotAdd($path, $collection, $exception);
+            }
+
+            $this->forgetAttemptMarker($media);
+
+            return $media;
+        });
     }
 
     /**
@@ -36,7 +88,7 @@ final class TermMediaService
      */
     public function images(Term $term): SpatieMediaCollection
     {
-        return $this->mediaForTerm(TermMediaOwner::forTerm($term), MediaCollections::IMAGES);
+        return $this->media($term, MediaCollections::IMAGES);
     }
 
     /**
@@ -44,12 +96,20 @@ final class TermMediaService
      */
     public function attachments(Term $term): SpatieMediaCollection
     {
-        return $this->mediaForTerm(TermMediaOwner::forTerm($term), MediaCollections::ATTACHMENTS);
+        return $this->media($term, MediaCollections::ATTACHMENTS);
+    }
+
+    /**
+     * @return SpatieMediaCollection<int, Media>
+     */
+    public function media(Term $term, string $collection): SpatieMediaCollection
+    {
+        return $this->mediaForTerm($this->findTerm($term), $collection);
     }
 
     public function featuredImage(Term $term): ?Media
     {
-        foreach ($this->mediaForTerm(TermMediaOwner::forTerm($term), MediaCollections::IMAGES) as $image) {
+        foreach ($this->mediaForTerm($this->findTerm($term), MediaCollections::IMAGES) as $image) {
             if ($this->isFeatured($image)) {
                 return $image;
             }
@@ -65,8 +125,6 @@ final class TermMediaService
         return DB::transaction(function () use ($term, $identifier): Media {
             $locked = $this->lockTerm($term);
 
-            $owner = TermMediaOwner::forTerm($locked);
-
             $target = $this->mediaQuery(includeTrashed: false)
                 ->where('model_id', (string) $locked->getKey())
                 ->whereKey($identifier)
@@ -79,7 +137,7 @@ final class TermMediaService
 
             $targetKey = (int) $target->getKey();
 
-            foreach ($this->mediaForTerm($owner, MediaCollections::IMAGES) as $image) {
+            foreach ($this->mediaForTerm($locked, MediaCollections::IMAGES) as $image) {
                 $shouldBeFeatured = (int) $image->getKey() === $targetKey;
 
                 if ($this->isFeatured($image) !== $shouldBeFeatured) {
@@ -100,9 +158,7 @@ final class TermMediaService
         DB::transaction(function () use ($term): void {
             $locked = $this->lockTerm($term);
 
-            $owner = TermMediaOwner::forTerm($locked);
-
-            foreach ($this->mediaForTerm($owner, MediaCollections::IMAGES) as $image) {
+            foreach ($this->mediaForTerm($locked, MediaCollections::IMAGES) as $image) {
                 if ($this->isFeatured($image)) {
                     $image->setCustomProperty(MediaCollections::FEATURED_PROPERTY, false);
                     $image->save();
@@ -117,8 +173,6 @@ final class TermMediaService
 
         DB::transaction(function () use ($term, $identifier): void {
             $locked = $this->lockTerm($term, allowTrashed: true);
-
-            TermMediaOwner::forTerm($locked);
 
             $target = $this->mediaQuery(includeTrashed: false)
                 ->where('model_id', (string) $locked->getKey())
@@ -209,55 +263,11 @@ final class TermMediaService
         });
     }
 
-    private function add(
-        Term $term,
-        string $path,
-        string $collection,
-        ?string $name,
-        ?string $fileName,
-    ): Media {
-        if (! is_file($path) || ! is_readable($path)) {
-            throw MediaOperationFailedException::fileMissing($path);
-        }
-
-        return DB::transaction(function () use ($term, $path, $collection, $name, $fileName): Media {
-            $locked = $this->lockTerm($term);
-
-            $owner = TermMediaOwner::forTerm($locked);
-
-            $attempt = Str::uuid()->toString();
-
-            $adder = $owner->addMedia($path)
-                ->preservingOriginal()
-                ->withCustomProperties([MediaCollections::ATTEMPT_PROPERTY => $attempt]);
-
-            if ($name !== null && trim($name) !== '') {
-                $adder->usingName($name);
-            }
-
-            if ($fileName !== null && trim($fileName) !== '') {
-                $adder->usingFileName($fileName);
-            }
-
-            try {
-                $media = $adder->toMediaCollection($collection);
-            } catch (Throwable $exception) {
-                $this->purgeAttempt($owner, $attempt, $exception);
-
-                throw MediaOperationFailedException::couldNotAdd($path, $collection, $exception);
-            }
-
-            $this->forgetAttemptMarker($media);
-
-            return $media;
-        });
-    }
-
     /**
      * Remove only the media row created by the failed attempt. Never delete
      * media that another request added to the same Term concurrently.
      */
-    private function purgeAttempt(TermMediaOwner $owner, string $attempt, Throwable $original): void
+    private function purgeAttempt(Term $owner, string $attempt, Throwable $original): void
     {
         try {
             foreach ($owner->media()->get() as $media) {
@@ -310,7 +320,7 @@ final class TermMediaService
     /**
      * @return SpatieMediaCollection<int, Media>
      */
-    private function mediaForTerm(TermMediaOwner $owner, string $collection): SpatieMediaCollection
+    private function mediaForTerm(Term $owner, string $collection): SpatieMediaCollection
     {
         $media = $this->mediaQuery(includeTrashed: false)
             ->where('model_id', (string) $owner->getKey())
@@ -341,17 +351,17 @@ final class TermMediaService
     }
 
     /**
-     * The stored morph type can be the adapter FQCN, a configured alias, or a
+     * The stored morph type can be the Term FQCN, a configured alias, or a
      * legacy value left over from an earlier configuration.
      *
      * @return list<string>
      */
     private function morphClasses(): array
     {
-        $classes = [(new TermMediaOwner)->getMorphClass(), TermMediaOwner::class];
+        $classes = [(new Term)->getMorphClass(), Term::class];
 
         foreach (Relation::morphMap() as $alias => $class) {
-            if ($class === TermMediaOwner::class) {
+            if ($class === Term::class) {
                 $classes[] = (string) $alias;
             }
         }
@@ -363,6 +373,17 @@ final class TermMediaService
         }
 
         return array_values(array_unique($classes));
+    }
+
+    private function findTerm(Term $term): Term
+    {
+        $found = Term::withoutGlobalScopes()->whereKey($term->getKey())->first();
+
+        if (! $found instanceof Term) {
+            throw TermNotFoundException::forIdentifier($term->getKey());
+        }
+
+        return $found;
     }
 
     private function lockTerm(Term $term, bool $allowTrashed = false): Term

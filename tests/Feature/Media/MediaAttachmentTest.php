@@ -5,10 +5,10 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Assert;
+use SohrabAzinfar\Taxonomy\Exceptions\MediaOperationFailedException;
 use SohrabAzinfar\Taxonomy\Exceptions\TermNotFoundException;
-use SohrabAzinfar\TaxonomyMedia\Exceptions\MediaOperationFailedException;
-use SohrabAzinfar\TaxonomyMedia\Models\TermMediaOwner;
-use SohrabAzinfar\TaxonomyMedia\Support\MediaCollections;
+use SohrabAzinfar\Taxonomy\Models\Term;
+use SohrabAzinfar\Taxonomy\Support\MediaCollections;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Throwable;
 
@@ -138,7 +138,7 @@ it('does not delete media added concurrently when an add fails', function () {
         $inserted = true;
 
         DB::connection('concurrent')->table('media')->insert([
-            'model_type' => (new TermMediaOwner)->getMorphClass(),
+            'model_type' => (new Term)->getMorphClass(),
             'model_id' => $term->getKey(),
             'uuid' => (string) Str::uuid(),
             'collection_name' => MediaCollections::IMAGES,

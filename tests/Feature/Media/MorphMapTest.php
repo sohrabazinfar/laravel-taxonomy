@@ -5,13 +5,23 @@ declare(strict_types=1);
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\DB;
 use SohrabAzinfar\Taxonomy\Models\Term;
-use SohrabAzinfar\TaxonomyMedia\Models\TermMediaOwner;
-use SohrabAzinfar\TaxonomyMedia\TaxonomyMediaServiceProvider;
+use SohrabAzinfar\Taxonomy\TaxonomyServiceProvider;
+use SohrabAzinfar\Taxonomy\Tests\Support\Models\Post;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
+
+it('stores the Term class as the morph type by default', function () {
+    $term = termService()->create(termPayload());
+
+    $image = mediaService()->addImage($term, makeImageFile());
+
+    expect($image->model_type)->toBe(Term::class)
+        ->and(mediaService()->images($term))->toHaveCount(1)
+        ->and(mediaService()->featuredImage($term))->toBeNull();
+});
 
 it('stores a configured morph alias and resolves it', function () {
     config()->set('taxonomy-media.morph_alias', 'term-media');
-    Relation::morphMap(['term-media' => TermMediaOwner::class]);
+    Relation::morphMap(['term-media' => Term::class]);
 
     $term = termService()->create(termPayload());
 
@@ -22,20 +32,20 @@ it('stores a configured morph alias and resolves it', function () {
         ->and(mediaService()->featuredImage($term))->toBeNull();
 });
 
-it('falls back to the adapter FQCN when enforceMorphMap omits it', function () {
-    Relation::enforceMorphMap(['term' => Term::class]);
+it('stores the Term FQCN when a morph map exists without Term', function () {
+    Relation::morphMap(['post' => Post::class]);
 
     $term = termService()->create(termPayload());
 
     $image = mediaService()->addImage($term, makeImageFile());
 
-    expect($image->model_type)->toBe(TermMediaOwner::class)
+    expect($image->model_type)->toBe(Term::class)
         ->and(mediaService()->images($term))->toHaveCount(1);
 });
 
 it('uses a configured alias when enforceMorphMap includes it', function () {
     config()->set('taxonomy-media.morph_alias', 'term-media');
-    Relation::enforceMorphMap(['term-media' => TermMediaOwner::class]);
+    Relation::enforceMorphMap(['term-media' => Term::class]);
 
     $term = termService()->create(termPayload());
 
@@ -45,13 +55,21 @@ it('uses a configured alias when enforceMorphMap includes it', function () {
         ->and(mediaService()->images($term))->toHaveCount(1);
 });
 
+it('registers a configured morph alias during provider boot', function () {
+    config()->set('taxonomy-media.morph_alias', 'term-media');
+
+    (new TaxonomyServiceProvider(app()))->boot();
+
+    expect(Relation::getMorphedModel('term-media'))->toBe(Term::class);
+});
+
 it('does not overwrite an application morph alias', function () {
     config()->set('taxonomy-media.morph_alias', 'term');
-    Relation::morphMap(['term' => Term::class]);
+    Relation::morphMap(['term' => Post::class]);
 
-    (new TaxonomyMediaServiceProvider(app()))->boot();
+    (new TaxonomyServiceProvider(app()))->boot();
 
-    expect(Relation::getMorphedModel('term'))->toBe(Term::class);
+    expect(Relation::getMorphedModel('term'))->toBe(Post::class);
 });
 
 it('purges media stored under a configured legacy morph alias', function () {

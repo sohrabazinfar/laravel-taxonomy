@@ -147,7 +147,7 @@ Bulk operations must honor validation, domain constraints, events, and cache inv
 ## 14. Transactions
 Use Laravel database transactions for important multi-step operations, including hierarchy changes, cascade deletion, and requested atomic bulk operations. Preserve nested transaction compatibility. Do not swallow database exceptions. Dispatch after-commit events only after successful commit.
 
-Filesystem operations are not part of database transactions; optional media integration must define failure/compensation behavior separately.
+Filesystem operations are not part of database transactions; media integration defines failure/compensation behavior separately.
 
 ## 15. Cache
 - Use Laravel cache contracts.
@@ -159,8 +159,8 @@ Filesystem operations are not part of database transactions; optional media inte
 - Provide per-Taxonomy and global cache clearing.
 - Database remains source of truth.
 
-## 16. Optional media integration
-Core must not depend on Spatie Media Library. A separate optional integration package/module may integrate it. Each Term can have multiple images and files. Proposed collections are `images`, `featured`, and `attachments`; confirm exact integration details during its dedicated phase without changing core scope. The featured image should reference one of the Term's existing images rather than duplicate the file.
+## 16. Native media integration
+Spatie Laravel Media Library is a mandatory native dependency of the core package. The `Term` model implements Spatie's `HasMedia` contract and uses `InteractsWithMedia`. Each Term can have multiple images and files. Collections, storage disks, MIME allowlists, and conversions are configurable in `config/taxonomy-media.php`; conversions support Spatie fit modes (`contain`, `max`, `fill`, `fill-max`, `stretch`, `crop`) and crop positions for `crop`, while omitting fit preserves the legacy width/height behavior. The shipped defaults are `images` and `attachments`. The featured image references one of the Term's existing images through a custom property rather than duplicating the file. Spatie's database migration is never duplicated or run automatically by the package; installation documents publishing and running it explicitly.
 
 ## 17. Validation and exceptions
 Use Laravel Validator where appropriate. Provide domain-specific exceptions and translatable messages. Distinguish configuration, domain, and database errors. Do not unnecessarily wrap or swallow database exceptions.
@@ -188,8 +188,7 @@ Do not implement:
 - Custom Fields system
 - Database-stored Taxonomy Type definitions
 - Runtime programmatic Taxonomy registration
-- Core file-management system
-- Mandatory Spatie dependency
+- Core file-management system beyond the Spatie Media Library integration
 - CMS-specific content models or behavior
 - Translation grouping across languages
 

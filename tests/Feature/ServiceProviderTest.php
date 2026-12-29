@@ -46,3 +46,19 @@ it('exposes the approved configuration schema', function () {
         ->and(config('taxonomy.taxonomies.category.languages'))->toBe(['*'])
         ->and(config('taxonomy.cache'))->toBe(['enabled' => false, 'ttl' => 3600]);
 });
+
+it('merges the media configuration', function () {
+    expect(config('taxonomy-media.collections.images.mime_types'))->toContain('image/png')
+        ->and(config('taxonomy-media.collections.images.conversions'))->toBe([])
+        ->and(config('taxonomy-media.collections.images.disk'))->toBeNull()
+        ->and(config('taxonomy-media.collections.attachments.conversions'))->toBe([]);
+});
+
+it('exposes the media configuration publish mapping', function () {
+    $paths = TaxonomyServiceProvider::pathsToPublish(TaxonomyServiceProvider::class, 'taxonomy-media-config');
+
+    expect($paths)->not->toBeEmpty()
+        ->and(array_map('realpath', array_keys($paths)))
+        ->toContain(realpath(__DIR__.'/../../config/taxonomy-media.php'))
+        ->and(array_values($paths))->each->toEndWith('taxonomy-media.php');
+});

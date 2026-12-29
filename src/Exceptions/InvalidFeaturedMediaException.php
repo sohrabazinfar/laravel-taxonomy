@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace SohrabAzinfar\TaxonomyMedia\Exceptions;
+namespace SohrabAzinfar\Taxonomy\Exceptions;
 
 use InvalidArgumentException;
 

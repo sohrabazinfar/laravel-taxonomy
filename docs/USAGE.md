@@ -7,7 +7,7 @@ This guide documents the implemented public API of `sohrabazinfar/laravel-taxono
 The package exposes two layers:
 
 - **Facade** — `SohrabAzinfar\Taxonomy\Facades\Taxonomy`. It delegates to `TaxonomyManager` and covers queries, metadata, lifecycle transitions, deletion, bulk operations, and cache clearing.
-- **Services** — resolved from the container with `app(...)`. Term creation, updates, single-Term lookup, hierarchy traversal and moves, and assignment operations live here.
+- **Services** — resolved from the container with `app(...)`. Term creation, updates, single-Term lookup, hierarchy traversal and moves, assignment operations, and media helpers live here.
 
 The facade does **not** have `create`, `update`, `find`, `findOrFail`, or `move` methods. Use the services for those operations:
 
@@ -491,6 +491,18 @@ Invalidation:
 | `InvalidConfigurationException` | Invalid package configuration at boot |
 | `OperationVetoedException` | A pre-operation event was cancelled |
 
+## Media
+
+`Term` implements `Spatie\MediaLibrary\HasMedia` and uses Spatie's
+`InteractsWithMedia`, so native Spatie methods are available on every Term.
+Media configuration lives in `config/taxonomy-media.php`, and
+`SohrabAzinfar\Taxonomy\Services\TermMediaService` provides transaction,
+row-locking, featured-image, and deletion-cleanup helpers.
+
+See [MEDIA.md](MEDIA.md) for installation of Spatie's migration, collections,
+disks, conversions and fit modes, crop positions, the service API, native
+Spatie usage, morph maps, exceptions, and upgrade notes.
+
 ## Limitations
 
 - The package is not published on Packagist and has no tagged release; install from the Git repository.
@@ -503,4 +515,5 @@ Invalidation:
 - A shared cache store is required for multi-server deployments.
 - There is no `forceDeleteMany()`.
 - PostgreSQL `REPEATABLE READ` isolation is not guaranteed safe for single-mode assignment (see `docs/DECISIONS.md`, D-065).
-- Media, SEO, permissions, audit logging, import/export, routes, and UI are out of scope. Media belongs to the separate optional integration.
+- SEO, permissions, audit logging, import/export, routes, and UI are out of scope.
+- Media upload endpoints, deduplication, and per-Term size limits beyond Spatie configuration are out of scope.

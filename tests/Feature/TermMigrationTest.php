@@ -81,6 +81,8 @@ it('rolls the migrations back and re-applies them', function () {
     expect(Schema::hasTable('termables'))->toBeFalse()
         ->and(Schema::hasTable('terms'))->toBeFalse();
 
+    Schema::dropIfExists('media');
+
     Artisan::call('migrate');
 
     expect(Schema::hasTable('terms'))->toBeTrue()

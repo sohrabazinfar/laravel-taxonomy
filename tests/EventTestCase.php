@@ -23,6 +23,7 @@ abstract class EventTestCase extends TestCase
 
     protected function defineDatabaseMigrations(): void
     {
+        $this->publishMediaLibraryMigration();
         load_migration_paths($this->app, __DIR__.'/database/migrations');
     }
 

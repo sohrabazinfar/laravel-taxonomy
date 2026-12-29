@@ -7,6 +7,15 @@ This document describes required capabilities, not a mandate to use the illustra
 - Trait: `SohrabAzinfar\Taxonomy\Concerns\HasTaxonomies`.
 - Contract: `HasTaxonomiesContract`.
 
+## Media entry points
+- Native model contract: `SohrabAzinfar\Taxonomy\Models\Term` implements `Spatie\MediaLibrary\HasMedia` and uses `InteractsWithMedia`, exposing Spatie's `addMedia()`, `getMedia()`, `getFirstMedia()`, and related methods.
+- Media service: `SohrabAzinfar\Taxonomy\Services\TermMediaService` exposes `addImage()`, `addAttachment()`, `addMedia()`, `images()`, `attachments()`, `media()`, `featuredImage()`, `setFeaturedImage()`, `clearFeaturedImage()`, `deleteMedia()`, `purgeForTerms()`, and `purgeOrphanedMedia()`.
+- Media support utilities: `SohrabAzinfar\Taxonomy\Support\MediaCollections`.
+- Media exceptions: `MediaOperationFailedException` and `InvalidFeaturedMediaException` under `SohrabAzinfar\Taxonomy\Exceptions`.
+- Media configuration: `config/taxonomy-media.php`, published with the `taxonomy-media-config` tag.
+
+See [MEDIA.md](MEDIA.md) for full signatures and behavior.
+
 ## Central API
 The illustrative query is supported in final form:
 

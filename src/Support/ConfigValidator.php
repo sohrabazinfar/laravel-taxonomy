@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace SohrabAzinfar\Taxonomy\Support;
 
 use SohrabAzinfar\Taxonomy\Exceptions\InvalidConfigurationException;
+use Spatie\Image\Enums\CropPosition;
+use Spatie\Image\Enums\Fit;
 
 final class ConfigValidator
 {
@@ -27,6 +29,36 @@ final class ConfigValidator
      * @var list<string>
      */
     private const DELETION_POLICIES = ['restrict', 'cascade', 'promote'];
+
+    /**
+     * @var list<string>
+     */
+    private const MEDIA_TOP_LEVEL_KEYS = ['collections', 'morph_alias', 'legacy_morph_aliases', 'cleanup'];
+
+    /**
+     * @var list<string>
+     */
+    private const MEDIA_COLLECTION_KEYS = ['disk', 'conversions_disk', 'mime_types', 'responsive_images', 'conversions'];
+
+    /**
+     * @var list<string>
+     */
+    private const MEDIA_CONVERSION_KEYS = [
+        'width',
+        'height',
+        'fit',
+        'crop_position',
+        'format',
+        'quality',
+        'non_queued',
+        'keep_original_format',
+        'responsive_images',
+    ];
+
+    /**
+     * @var list<string>
+     */
+    private const MEDIA_BOOLEAN_CONVERSION_KEYS = ['non_queued', 'keep_original_format', 'responsive_images'];
 
     public static function validate(mixed $config): void
     {
@@ -80,6 +112,198 @@ final class ConfigValidator
         }
 
         self::validateCache($config['cache'] ?? []);
+    }
+
+    public static function validateMedia(mixed $config): void
+    {
+        if (! is_array($config)) {
+            throw InvalidConfigurationException::expected('taxonomy-media', 'an array', $config);
+        }
+
+        self::rejectUnknownKeys($config, self::MEDIA_TOP_LEVEL_KEYS, 'taxonomy-media');
+
+        $collections = $config['collections'] ?? [];
+
+        if (! is_array($collections)) {
+            throw InvalidConfigurationException::expected('taxonomy-media.collections', 'an array keyed by collection name', $collections);
+        }
+
+        foreach ($collections as $name => $definition) {
+            if (! is_string($name) || trim($name) === '') {
+                throw InvalidConfigurationException::expected('taxonomy-media.collections', 'non-empty string collection names', $name);
+            }
+
+            self::validateMediaCollection($name, $definition);
+        }
+
+        $morphAlias = $config['morph_alias'] ?? null;
+
+        if ($morphAlias !== null && (! is_string($morphAlias) || trim($morphAlias) === '')) {
+            throw InvalidConfigurationException::expected('taxonomy-media.morph_alias', 'null or a non-empty string', $morphAlias);
+        }
+
+        if (array_key_exists('legacy_morph_aliases', $config)) {
+            self::validateStringList($config['legacy_morph_aliases'], 'taxonomy-media.legacy_morph_aliases', 'a list of non-empty morph type strings');
+        }
+
+        $cleanup = $config['cleanup'] ?? [];
+
+        if (! is_array($cleanup)) {
+            throw InvalidConfigurationException::expected('taxonomy-media.cleanup', 'an array of cleanup options', $cleanup);
+        }
+
+        self::rejectUnknownKeys($cleanup, ['log_channel'], 'taxonomy-media.cleanup');
+
+        if (array_key_exists('log_channel', $cleanup)) {
+            $channel = $cleanup['log_channel'];
+
+            if ($channel !== null && (! is_string($channel) || trim($channel) === '')) {
+                throw InvalidConfigurationException::expected('taxonomy-media.cleanup.log_channel', 'null or a non-empty string', $channel);
+            }
+        }
+    }
+
+    private static function validateMediaCollection(string $name, mixed $definition): void
+    {
+        $base = 'taxonomy-media.collections.'.$name;
+
+        if (! is_array($definition)) {
+            throw InvalidConfigurationException::expected($base, 'an array of collection options', $definition);
+        }
+
+        self::rejectUnknownKeys($definition, self::MEDIA_COLLECTION_KEYS, $base);
+
+        foreach (['disk', 'conversions_disk'] as $key) {
+            if (array_key_exists($key, $definition)) {
+                $disk = $definition[$key];
+
+                if ($disk !== null && (! is_string($disk) || trim($disk) === '')) {
+                    throw InvalidConfigurationException::expected($base.'.'.$key, 'null or a non-empty disk name', $disk);
+                }
+            }
+        }
+
+        if (array_key_exists('mime_types', $definition)) {
+            self::validateStringList($definition['mime_types'], $base.'.mime_types', 'a list of non-empty MIME type strings');
+        }
+
+        if (array_key_exists('responsive_images', $definition) && ! is_bool($definition['responsive_images'])) {
+            throw InvalidConfigurationException::expected($base.'.responsive_images', 'a boolean', $definition['responsive_images']);
+        }
+
+        if (! array_key_exists('conversions', $definition)) {
+            return;
+        }
+
+        $conversions = $definition['conversions'];
+
+        if (! is_array($conversions)) {
+            throw InvalidConfigurationException::expected($base.'.conversions', 'an array keyed by conversion name', $conversions);
+        }
+
+        foreach ($conversions as $conversionName => $options) {
+            if (! is_string($conversionName) || trim($conversionName) === '') {
+                throw InvalidConfigurationException::expected($base.'.conversions', 'non-empty string conversion names', $conversionName);
+            }
+
+            self::validateMediaConversion($base.'.conversions.'.$conversionName, $options);
+        }
+    }
+
+    private static function validateMediaConversion(string $base, mixed $options): void
+    {
+        if (! is_array($options)) {
+            throw InvalidConfigurationException::expected($base, 'an array of conversion options', $options);
+        }
+
+        self::rejectUnknownKeys($options, self::MEDIA_CONVERSION_KEYS, $base);
+
+        foreach (['width', 'height'] as $key) {
+            if (array_key_exists($key, $options)) {
+                $dimension = $options[$key];
+
+                if ($dimension !== null && (! is_int($dimension) || $dimension <= 0)) {
+                    throw InvalidConfigurationException::expected($base.'.'.$key, 'null or a positive integer', $dimension);
+                }
+            }
+        }
+
+        $fit = $options['fit'] ?? null;
+
+        if ($fit !== null) {
+            if (! is_string($fit) || Fit::tryFrom($fit) === null) {
+                throw InvalidConfigurationException::unexpectedValue($base.'.fit', self::fitModes(), $fit);
+            }
+
+            $width = $options['width'] ?? null;
+            $height = $options['height'] ?? null;
+
+            if (! is_int($width) || $width <= 0 || ! is_int($height) || $height <= 0) {
+                throw new InvalidConfigurationException(sprintf(
+                    'Invalid taxonomy configuration at [%s]: [fit] requires positive integer [width] and [height] values.',
+                    $base,
+                ));
+            }
+        }
+
+        $cropPosition = $options['crop_position'] ?? null;
+
+        if ($cropPosition !== null) {
+            if ($fit !== 'crop') {
+                throw new InvalidConfigurationException(sprintf(
+                    'Invalid taxonomy configuration at [%s]: [crop_position] requires [fit] to be "crop".',
+                    $base,
+                ));
+            }
+
+            if (! is_string($cropPosition) || CropPosition::tryFrom($cropPosition) === null) {
+                throw InvalidConfigurationException::unexpectedValue($base.'.crop_position', self::cropPositions(), $cropPosition);
+            }
+        }
+
+        if (array_key_exists('format', $options)) {
+            $format = $options['format'];
+
+            if ($format !== null && (! is_string($format) || trim($format) === '')) {
+                throw InvalidConfigurationException::expected($base.'.format', 'null or a non-empty format string', $format);
+            }
+        }
+
+        if (array_key_exists('quality', $options)) {
+            $quality = $options['quality'];
+
+            if ($quality !== null && (! is_int($quality) || $quality < 1 || $quality > 100)) {
+                throw InvalidConfigurationException::expected($base.'.quality', 'null or an integer between 1 and 100', $quality);
+            }
+        }
+
+        foreach (self::MEDIA_BOOLEAN_CONVERSION_KEYS as $key) {
+            if (array_key_exists($key, $options) && ! is_bool($options[$key])) {
+                throw InvalidConfigurationException::expected($base.'.'.$key, 'a boolean', $options[$key]);
+            }
+        }
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function fitModes(): array
+    {
+        return array_map(
+            static fn (Fit $fit): string => $fit->value,
+            Fit::cases(),
+        );
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function cropPositions(): array
+    {
+        return array_map(
+            static fn (CropPosition $position): string => $position->value,
+            CropPosition::cases(),
+        );
     }
 
     /**

@@ -7,6 +7,7 @@ namespace SohrabAzinfar\Taxonomy\Tests;
 use Illuminate\Foundation\Application;
 use Orchestra\Testbench\TestCase as Orchestra;
 use SohrabAzinfar\Taxonomy\TaxonomyServiceProvider;
+use Spatie\MediaLibrary\MediaLibraryServiceProvider;
 
 abstract class TestCase extends Orchestra
 {
@@ -18,6 +19,7 @@ abstract class TestCase extends Orchestra
     {
         return [
             TaxonomyServiceProvider::class,
+            MediaLibraryServiceProvider::class,
         ];
     }
 
@@ -27,6 +29,14 @@ abstract class TestCase extends Orchestra
     protected function getEnvironmentSetUp($app): void
     {
         $connection = (string) (getenv('DB_CONNECTION') ?: 'sqlite');
+
+        $app['config']->set('filesystems.disks.media-test', [
+            'driver' => 'local',
+            'root' => storage_path('app/media-test'),
+            'throw' => true,
+        ]);
+
+        $app['config']->set('media-library.disk_name', 'media-test');
 
         if ($connection === 'sqlite') {
             $app['config']->set('database.default', 'sqlite');
@@ -65,6 +75,19 @@ abstract class TestCase extends Orchestra
 
     protected function defineDatabaseMigrations(): void
     {
+        $this->publishMediaLibraryMigration();
         $this->loadMigrationsFrom(__DIR__.'/database/migrations');
+    }
+
+    protected function publishMediaLibraryMigration(): void
+    {
+        $existing = glob(database_path('migrations/*_create_media_table.php')) ?: [];
+
+        if ($existing === []) {
+            $this->artisan('vendor:publish', [
+                '--provider' => MediaLibraryServiceProvider::class,
+                '--tag' => 'medialibrary-migrations',
+            ]);
+        }
     }
 }

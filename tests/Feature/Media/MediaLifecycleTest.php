@@ -6,8 +6,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use SohrabAzinfar\Taxonomy\Events\TermDeleting;
 use SohrabAzinfar\Taxonomy\Exceptions\InvalidParentException;
+use SohrabAzinfar\Taxonomy\Exceptions\MediaOperationFailedException;
 use SohrabAzinfar\Taxonomy\Models\Term;
-use SohrabAzinfar\TaxonomyMedia\Exceptions\MediaOperationFailedException;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 it('retains media when a term is soft deleted and after it is restored', function () {
@@ -103,15 +103,15 @@ it('compensates a failed add without leaving a media row or file', function () {
         ->and(mediaStoredFiles())->toBeEmpty();
 });
 
-it('does not clean media when a term is deleted directly through eloquent', function () {
+it('deletes media natively when a term is force deleted directly through eloquent', function () {
     $term = termService()->create(termPayload());
 
     mediaService()->addImage($term, makeImageFile());
 
     $term->forceDelete();
 
-    expect(Media::query()->count())->toBe(1)
-        ->and(mediaStoredFiles())->not->toBeEmpty();
+    expect(Media::query()->count())->toBe(0)
+        ->and(mediaStoredFiles())->toBeEmpty();
 });
 
 it('retains descendant media when a force delete promotes the children', function () {
@@ -201,12 +201,12 @@ it('cleans media of a child created during a force cascade delete', function () 
         ->and(mediaStoredFiles())->toBeEmpty();
 });
 
-it('sweeps media left orphaned by a direct force delete on the next service delete', function () {
+it('sweeps media left orphaned by a direct database delete on the next service delete', function () {
     $orphan = termService()->create(termPayload(['name' => 'Orphan', 'slug' => 'orphan']));
 
     mediaService()->addImage($orphan, makeImageFile('orphan.png'));
 
-    $orphan->forceDelete();
+    DB::table('terms')->where('id', $orphan->getKey())->delete();
 
     expect(Media::query()->count())->toBe(1);
 
@@ -272,7 +272,7 @@ it('purges orphaned media idempotently', function () {
 
     mediaService()->addImage($orphan, makeImageFile('orphan.png'));
 
-    $orphan->forceDelete();
+    DB::table('terms')->where('id', $orphan->getKey())->delete();
 
     expect(mediaService()->purgeOrphanedMedia())->toBe(1)
         ->and(mediaService()->purgeOrphanedMedia())->toBe(0)

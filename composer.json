@@ -1,11 +1,15 @@
 {
     "name": "sohrabazinfar/laravel-taxonomy",
-    "description": "A standalone Laravel package for configuration-defined Taxonomy Types and database-backed Terms.",
+    "description": "A standalone Laravel package for configuration-defined Taxonomy Types, database-backed Terms, and Spatie Media Library integration.",
     "keywords": [
         "laravel",
         "taxonomy",
         "terms",
-        "categories"
+        "categories",
+        "media",
+        "spatie",
+        "images",
+        "attachments"
     ],
     "license": "MIT",
     "homepage": "https://github.com/sohrabazinfar/laravel-taxonomy",
@@ -14,11 +18,12 @@
         "source": "https://github.com/sohrabazinfar/laravel-taxonomy"
     },
     "require": {
-        "php": "^8.4",
         "illuminate/contracts": "^13.0",
         "illuminate/database": "^13.0",
         "illuminate/support": "^13.0",
-        "illuminate/validation": "^13.0"
+        "illuminate/validation": "^13.0",
+        "php": "^8.4",
+        "spatie/laravel-medialibrary": "^11.0"
     },
     "require-dev": {
         "larastan/larastan": "^3.15",
