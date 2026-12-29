@@ -22,7 +22,7 @@ This file is the factual progress tracker. Update it only after actual repositor
 | 10 Caching | COMPLETE | 362 Pest tests passed; Pint passed; PHPStan level 6 passed; Composer valid |
 | 11 Database Compatibility and Quality | COMPLETE | Local: 365 Pest tests passed, Pint passed, PHPStan level 6 passed, Composer valid. CI run `46719551322`: SQLite, MySQL 8.4, MariaDB 11.4, and PostgreSQL 16 all passed |
 | 12 Documentation and Release | COMPLETE | Local: 365 Pest tests passed, Pint passed, PHPStan level 6 passed, Composer valid. CI run `46722041048`: all four engines passed |
-| 13 Native Media Integration | COMPLETE | Spatie Media Library is a mandatory core dependency with configurable fit modes and crop positions. Full suite: 463 passed (1201 assertions) locally on MySQL 8.0; Pint, PHPStan level 6, and strict Composer validation passed. Fresh Laravel smoke test passed. CI matrix includes media tests on SQLite, MySQL 8.4, MariaDB 11.4, and PostgreSQL 16 |
+| 13 Native Media Integration | COMPLETE | Spatie Media Library is a mandatory core dependency with configurable fit modes and crop positions. Full suite: 530 passed (1436 assertions) locally on MySQL 8.0 after multilingual Unicode slug storage review; Pint, PHPStan level 6, and strict Composer validation passed. Fresh Laravel smoke test passed. CI matrix includes media tests on SQLite, MySQL 8.4, MariaDB 11.4, and PostgreSQL 16 |
 
 ## Update policy
 For each completed task record:
@@ -798,3 +798,46 @@ Verification:
 - `composer validate --strict --no-check-publish` → `./composer.json is valid`.
 - Fresh Laravel 13 application smoke test verified crop fit, crop position, exact dimensions, and pixel output.
 - No commit, push, tag, or release had been performed at the time of this update.
+
+### 2026-12-29 — Multilingual Unicode Slugs
+
+Status: `COMPLETE` — local verification passed on MySQL 8.0.
+
+Files modified:
+- `src/Support/SlugGenerator.php` — replaced ASCII transliteration with Unicode-native NFC normalization, diacritic handling, zero-width handling, case folding, native digit preservation, and Unicode manual validation.
+- `src/Services/TermService.php` — normalizes manual slugs on create/update using the same Unicode rules while preserving generated-only updates and uniqueness behavior.
+- `tests/Unit/SlugGeneratorTest.php` and `tests/Feature/SlugRulesTest.php` — added multilingual, diacritic, zero-width, mixed-script, digit, manual, duplicate, invalid-input, and compatibility coverage.
+- `docs/USAGE.md`, `docs/SPECIFICATION.md`, `docs/DECISIONS.md`, `README.md`, `CHANGELOG.md`, `docs/RELEASE.md`, `docs/DEVELOPMENT_STATUS.md` — documented multilingual slug behavior and verification status.
+
+Verified examples:
+`گردشگری ایران` → `گردشگری-ایران`; `سفر به ایران ۱۴۰۵` → `سفر-به-ایران-۱۴۰۵`; `السياحة في إيران` → `السياحة-في-إيران`; `أخبار إيران` → `أخبار-إيران`; `תיירות באיראן` → `תיירות-באיראן`; `Новости России` → `новости-россии`; `Hello World` → `hello-world`; `سفر به ایران 2026` → `سفر-به-ایران-2026`.
+
+Verification:
+- Full Pest suite on MySQL 8.0: 512 passed (1291 assertions).
+- `vendor/bin/phpstan analyse --no-progress --memory-limit=1G` → `[OK] No errors`.
+- `vendor/bin/pint --test` → passed.
+- `composer validate --strict --no-check-publish` → `./composer.json is valid`.
+
+### 2026-12-29 — Unicode Slug Storage and URL Review
+
+Status: `COMPLETE` — local verification passed on MySQL 8.0 with `utf8mb4` / `utf8mb4_unicode_ci`.
+
+Findings:
+- `terms.slug` is `varchar(255)` with a non-unique `(taxonomy, language, slug)` lookup index; uniqueness uses the existing 64-character hashed `slug_key` unique index and is therefore collation-independent.
+- Generated slugs are now bounded to 255 Unicode code points. Duplicate suffixes shorten the base so `-2`, `-3`, ..., `-10` stay within 255 characters without splitting UTF-8 characters or producing double hyphens.
+- Manual slugs longer than 255 characters remain rejected by validation.
+- Four-byte Unicode characters (Deseret and CJK Extension B) round-trip through MySQL `utf8mb4` at maximum 255-character slug length without overflow or truncation.
+- Distinct normalized slugs remain unique under `utf8mb4_unicode_ci` via `slug_key`; raw `whereSlug()` follows the connection collation as documented.
+
+Files added/modified:
+- `src/Support/SlugGenerator.php` — added `MAX_LENGTH`, bounded generation, and `withSuffix()`.
+- `src/Services/TermService.php` — uses bounded suffix generation.
+- `tests/Feature/SlugStorageTest.php` — added max-length multilingual/four-byte storage, duplicate suffix, collation uniqueness, soft-delete scope, and route/URL tests.
+- `tests/Unit/SlugGeneratorTest.php` — added max-length, suffix, hyphen-boundary, and manual-length unit tests.
+- `docs/USAGE.md`, `docs/SPECIFICATION.md`, `docs/DECISIONS.md`, `docs/RELEASE.md`, `docs/DEVELOPMENT_STATUS.md` — documented enforced constraints and collation behavior.
+
+Verification:
+- Full Pest suite on MySQL 8.0: 530 passed (1436 assertions).
+- `vendor/bin/phpstan analyse --no-progress --memory-limit=1G` → `[OK] No errors`.
+- `vendor/bin/pint --test` → passed.
+- `composer validate --strict --no-check-publish` → `./composer.json is valid`.

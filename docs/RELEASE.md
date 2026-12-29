@@ -37,7 +37,7 @@ applications publish and run it explicitly.
 
 Run from the repository root:
 
-- [x] `vendor/bin/pest` — full suite including media tests passed locally on MySQL 8.0 (463 passed, 1201 assertions).
+- [x] `vendor/bin/pest` — full suite including media tests passed locally on MySQL 8.0 (530 passed, 1436 assertions).
 - [x] `vendor/bin/pint --test` — formatting passed.
 - [x] `vendor/bin/phpstan analyse --no-progress --memory-limit=1G` — level 6 passed.
 - [x] `composer validate --strict --no-check-publish` — `composer.json` is valid.
@@ -53,7 +53,7 @@ A release requires a green CI run on the release commit across all engines.
 - [x] `README.md` provides an accurate introduction and documentation index.
 - [x] `docs/INSTALLATION.md` covers private path and VCS installation, configuration publishing, package migrations, and publishing Spatie's migration.
 - [x] `docs/PRIVATE_DISTRIBUTION.md` documents single-package private installation, CI, production, authentication, and pinning caveats.
-- [x] `docs/USAGE.md` covers configuration, Terms, languages, hierarchy, assignments, queries, metadata, lifecycle, deletion, events, bulk, cache, and exceptions.
+- [x] `docs/USAGE.md` covers configuration, Terms, languages, hierarchy, assignments, queries, metadata, lifecycle, deletion, events, bulk, cache, Unicode slug behavior, and exceptions.
 - [x] `docs/MEDIA.md` covers media installation, configuration, collections, disks, conversions, fit modes, crop positions, native and service APIs, lifecycle, morph maps, exceptions, and upgrade notes.
 - [x] `CHANGELOG.md` records the native media integration, configurable image fitting, breaking changes, and upgrade notes.
 - [x] `docs/EXAMPLES.md` examples are labeled illustrative.

@@ -116,12 +116,16 @@ Accepted create fields: `taxonomy`, `language`, `parent_id`, `name`, `slug`, `de
 
 Slug behavior:
 
-- With `slug.generate = true` and no slug, a slug is generated from the name using the language.
+- With `slug.generate = true` and no slug, a slug is generated from the name.
 - Generated collisions append `-2`, `-3`, and so on when `unique.slug` is enabled.
 - With `slug.generate = false`, a slug is required.
-- A manually supplied slug must match `^[a-z0-9]+(?:-[a-z0-9]+)*$`; otherwise `InvalidTermException` is raised.
+- A manually supplied slug is Unicode-normalized and lowercased using the same rules as generated slugs, then must match `^[\p{L}\p{N}\p{M}]+(?:-[\p{L}\p{N}\p{M}]+)*$` in lowercase; otherwise `InvalidTermException` is raised. Spaces and unsupported punctuation are not converted for manual slugs.
 - A duplicate slug under `unique.slug` raises `DuplicateSlugException`. A duplicate name under `unique.name` raises `DuplicateNameException`.
 - Uniqueness is scoped to taxonomy + language and includes soft-deleted Terms. The same name or slug may exist in another language.
+- Updating a name does not regenerate the stored slug. A slug changes only when explicitly supplied.
+- Existing stored slugs are never rewritten automatically.
+- Slugs are limited to the 255-character database column. Generated slugs are safely truncated at 255 characters (without splitting UTF-8 characters), and duplicate suffixes are fitted within the same limit by shortening the base as needed. Manual slugs longer than 255 characters fail validation.
+- Uniqueness is enforced through a SHA-256 key over the normalized slug, so distinct normalized slugs remain distinct even under case- or accent-insensitive database collations. `whereSlug()` uses the database connection's normal string comparison and collation.
 
 ### Finding Terms
 
@@ -302,6 +306,44 @@ Notes:
 - Tree helpers are scoped to the target Term's taxonomy and language; a conflicting context raises `InvalidQueryException`.
 - `roots()` without taxonomy context raises `InvalidQueryException`; a flat taxonomy raises `HierarchyNotSupportedException`.
 - Tree traversal uses a bound `CASE` ordering. `cursorPaginate()` is not supported for queries using that ordering; use `paginate()` or `simplePaginate()`.
+
+
+### Multilingual Unicode slugs
+
+Slug generation preserves native Unicode letters and numbers instead of
+transliterating them into ASCII. It applies NFC normalization, lowercases
+scripts that support case, preserves decimal digits in any script (including
+Persian and Arabic-Indic digits), and uses `-` as the separator.
+
+| Input | Generated slug |
+|---|---|
+| `گردشگری ایران` | `گردشگری-ایران` |
+| `سفر به ایران ۱۴۰۵` | `سفر-به-ایران-۱۴۰۵` |
+| `السياحة في إيران` | `السياحة-في-إيران` |
+| `أخبار إيران` | `أخبار-إيران` |
+| `תיירות באיראן` | `תיירות-באיראן` |
+| `Новости России` | `новости-россии` |
+| `Hello World` | `hello-world` |
+| `سفر به ایران 2026` | `سفر-به-ایران-2026` |
+
+- Whitespace, punctuation, and zero-width/half-space characters are collapsed
+  into single `-` separators; leading and trailing separators are trimmed from
+  generated slugs.
+- Arabic and Hebrew diacritics and Latin/Cyrillic combining diacritics are
+  removed while preserving base letters; combining marks meaningful to other
+  scripts (for example Indic vowel marks) are preserved.
+- Persian and Arabic character variants such as `ی`/`ي` and `ک`/`ك` are kept as
+  distinct native characters rather than unified or transliterated.
+- If normalization leaves no letters or numbers, generated slug creation raises
+  `InvalidTermException`; invalid UTF-8 is treated the same way.
+- Manual slugs use the same Unicode normalization, diacritic removal, zero-width
+  handling, and lowercasing rules, but must already use `-` between segments and
+  contain no unsupported punctuation or spaces.
+- MySQL/MariaDB connections should use `utf8mb4` (the Laravel default) so
+  four-byte Unicode characters are stored without truncation. The shipped
+  `terms` migration defines `slug` as `varchar(255)` with a lookup index and a
+  separate 64-character hashed unique key (`slug_key`) for collation-independent
+  uniqueness.
 
 ## Metadata
 

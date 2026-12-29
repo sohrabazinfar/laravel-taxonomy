@@ -16,6 +16,7 @@ The package works in any Laravel application and makes no CMS-specific assumptio
 - Terms scoped to one taxonomy and one language, with independent collections and hierarchies per language.
 - Optional adjacency-list hierarchy with roots, children, ancestors, descendants, breadcrumbs, depth, moves, and sibling reordering.
 - Polymorphic many-to-many assignments through a contract and trait, with per-taxonomy `single`/`multiple` rules and optional model allowlists.
+- Multilingual Unicode slug generation preserving Persian, Arabic, Hebrew, Cyrillic, Latin, and other native scripts.
 - Eloquent-compatible query API with taxonomy, language, status, name, slug, parent, tree, ordering, pagination, and metadata filters.
 - JSON-compatible metadata with set, get, remove, and filtering.
 - Draft/published/archived statuses with publication and archive timestamps, plus soft deletes.

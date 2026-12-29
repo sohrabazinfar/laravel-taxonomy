@@ -98,7 +98,9 @@ Cascade semantics:
 
 ## 9. Slugs and uniqueness
 - Generate a slug from the name when no slug is supplied and automatic generation is enabled.
-- Manual slug entry and editing are supported.
+- Slugs preserve native Unicode letters and digits (Persian, Arabic, Hebrew, Cyrillic, Latin, and other scripts), apply NFC normalization, lowercase scripts that support case, and use `-` as the separator without ASCII transliteration.
+- Whitespace, punctuation, diacritics, and zero-width characters are handled safely; combining marks meaningful to other scripts are preserved, and native digits are retained.
+- Manual slug entry and editing are supported with the same Unicode normalization and validation rules.
 - Automatic slug generation can be disabled per Taxonomy Type.
 - Name and slug uniqueness are independently configurable.
 - Uniqueness scope is global within one Taxonomy Type and language, not sibling-scoped.
@@ -107,6 +109,8 @@ Cascade semantics:
 - A manually supplied duplicate slug raises `DuplicateSlugException`.
 - A duplicate name under enabled name uniqueness raises `DuplicateNameException`.
 - Enforce uniqueness safely at application and database levels where portable. Account for collation and case-sensitivity differences.
+- Renaming a Term does not regenerate its stored slug; existing stored slugs are never rewritten automatically.
+- Slugs fit within the 255-character database column: generated slugs and duplicate suffixes are safely bounded, manual longer slugs fail validation, and uniqueness uses a hashed key independent of database collation.
 
 ## 10. Metadata
 - Terms support arbitrary JSON-compatible metadata.

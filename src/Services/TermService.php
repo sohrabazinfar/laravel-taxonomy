@@ -188,10 +188,11 @@ final class TermService
         $slugSupplied = array_key_exists('slug', $attributes);
 
         $name = $nameChanged ? (string) $attributes['name'] : $term->name;
-        $slug = $slugSupplied ? (string) $attributes['slug'] : $term->slug;
+        $slug = $slugSupplied ? $this->slugs->normalizeManual((string) $attributes['slug'], $language) : $term->slug;
 
         if ($slugSupplied) {
             $this->assertValidSlug($slug);
+            $attributes['slug'] = $slug;
 
             if ($definition->uniqueSlug && $this->slugExists($taxonomy, $language, $slug, $term->getKey())) {
                 throw DuplicateSlugException::forSlug($slug, $taxonomy, $language);
@@ -318,7 +319,7 @@ final class TermService
         mixed $supplied,
     ): string {
         if ($supplied !== null) {
-            $slug = (string) $supplied;
+            $slug = $this->slugs->normalizeManual((string) $supplied, $language);
 
             $this->assertValidSlug($slug);
 
@@ -352,7 +353,7 @@ final class TermService
 
         while ($this->slugExists($taxonomy, $language, $candidate)) {
             $suffix++;
-            $candidate = $base.'-'.$suffix;
+            $candidate = $this->slugs->withSuffix($base, $suffix);
         }
 
         return $candidate;

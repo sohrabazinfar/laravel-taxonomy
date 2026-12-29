@@ -21,6 +21,7 @@ and the project follows semantic versioning once tagged releases begin.
 
 ### Changed
 
+- Slug generation is Unicode-native instead of ASCII transliteration: Persian, Arabic, Hebrew, Cyrillic, and other scripts are preserved, with NFC normalization, diacritic handling, lowercasing for cased scripts, native digit preservation, and configurable manual slug normalization.
 - Taxonomy and media management are shipped together as a single Composer package.
 - `Term` media rows store `Term::class` (or the configured morph alias) as `model_type`.
 - CI runs the combined taxonomy and media suite on SQLite, MySQL 8.4, MariaDB 11.4, and PostgreSQL 16 with Spatie's required PHP extensions.
